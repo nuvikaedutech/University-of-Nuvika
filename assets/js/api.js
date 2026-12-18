@@ -121,7 +121,7 @@ var NUApi = (function () {
         }, 120);
       });
     }
-    var body = JSON.stringify(Object.assign({}, q, { __accion: accion }));
+    var body = JSON.stringify(Object.assign({ accion: accion }, q, { __accion: accion })); // «accion» solo por compatibilidad con servidores anteriores
     return fetch(cfg.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' })
       .then(function (r) { if (!r.ok) throw new Error('El servidor respondió ' + r.status + '.'); return r.json(); })
       .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'Error del servidor.'); e.code = j.code; throw e; } return j.data; })
