@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía Paso a Paso: Crear Cuenta en Slack — Nuvika Edu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --slack-plum: #4A154B;
+      --slack-plum-dark: #350d36;
+      --slack-plum-light: #611f69;
+      --slack-plum-tint: #f8f2f9;
+      --slack-cyan: #36C5F0;
+      --slack-green: #2EB67D;
+      --slack-yellow: #ECB22E;
+      --slack-pink: #E01E5A;
+      --bg-page: #f6f5f8;
+      --bg-card: #ffffff;
+      --text-main: #1d1c1d;
+      --text-muted: #5e5d60;
+      --border-soft: #e6e1e8;
+      --shadow-sm: 0 2px 8px rgba(74, 21, 75, 0.06);
+      --shadow-md: 0 10px 30px rgba(29, 28, 29, 0.08);
+      --shadow-lg: 0 18px 42px rgba(74, 21, 75, 0.14);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #efe4f1 0%, var(--bg-page) 42%, #eef4fa 100%);
+      color: var(--text-main);
+      line-height: 1.65;
+      padding-bottom: 64px;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 24px;
+    }
+
+    .top-bar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--slack-plum);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      max-width: 320px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: #e9e2eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--slack-plum-light), var(--slack-green));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-top {
+      background: transparent;
+      border: 1px solid var(--border-soft);
+      color: var(--slack-plum);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-top:hover {
+      background: var(--slack-plum-tint);
+      border-color: var(--slack-plum);
+    }
+
+    .btn-top.primary {
+      background: var(--slack-plum);
+      color: #ffffff;
+      border-color: var(--slack-plum);
+    }
+
+    .btn-top.primary:hover {
+      background: var(--slack-plum-light);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px 0;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--slack-plum-dark) 0%, var(--slack-plum) 58%, #692272 100%);
+      color: #ffffff;
+      border-radius: 26px;
+      padding: 44px 40px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+
+    .hero-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .badge-green {
+      background: rgba(46, 182, 125, 0.22);
+      border-color: rgba(46, 182, 125, 0.5);
+      color: #b7f7dc;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 3.6vw, 2.45rem);
+      line-height: 1.2;
+      font-weight: 800;
+      margin-bottom: 14px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      font-size: 1.03rem;
+      color: rgba(255, 255, 255, 0.88);
+      max-width: 720px;
+      margin-bottom: 28px;
+    }
+
+    .host-bar {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .host-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .host-img-chip {
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      cursor: zoom-in;
+    }
+
+    .host-img-chip img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    .host-text small {
+      display: block;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.75);
+      font-weight: 700;
+    }
+
+    .host-text code {
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .host-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-copy, .btn-open {
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .btn-copy {
+      background: #ffffff;
+      color: var(--slack-plum);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .btn-copy:hover { transform: translateY(-1px); background: #fdf9fe; }
+    .btn-open { background: var(--slack-green); color: #ffffff; }
+    .btn-open:hover { transform: translateY(-1px); background: #269d6b; }
+
+    .notice-banner {
+      background: #fff9eb;
+      border: 1px solid #f4d58d;
+      border-left: 5px solid var(--slack-yellow);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      margin-bottom: 32px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .notice-icon { font-size: 1.35rem; line-height: 1; margin-top: 2px; }
+    .notice-banner strong { color: #784f00; }
+    .notice-banner p { font-size: 0.95rem; color: #4b3a12; }
+
+    .steps-list { display: flex; flex-direction: column; gap: 28px; }
+
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-md);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .step-card.completed {
+      border-color: var(--slack-green);
+      background: linear-gradient(180deg, #ffffff 0%, #f6fcf9 100%);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .step-title-group { display: flex; align-items: center; gap: 14px; }
+
+    .step-num {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--slack-plum);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px rgba(74, 21, 75, 0.24);
+    }
+
+    .step-card.completed .step-num {
+      background: var(--slack-green);
+      box-shadow: 0 6px 14px rgba(46, 182, 125, 0.28);
+    }
+
+    .step-meta span {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--slack-plum-light);
+      margin-bottom: 2px;
+    }
+
+    .step-meta h2 { font-size: 1.3rem; font-weight: 800; color: var(--text-main); line-height: 1.25; }
+
+    .check-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-soft);
+      background: #faf9fb;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .check-toggle input { accent-color: var(--slack-green); width: 16px; height: 16px; cursor: pointer; }
+
+    .step-card.completed .check-toggle {
+      background: #e7f8f0;
+      border-color: var(--slack-green);
+      color: #166c47;
+    }
+
+    .step-body p { color: #363538; font-size: 0.98rem; margin-bottom: 16px; }
+
+    .highlight-inline {
+      background: var(--slack-plum-tint);
+      color: var(--slack-plum);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .dont-box {
+      background: #fff2f5;
+      border-left: 4px solid var(--slack-pink);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.91rem;
+      color: #6b1230;
+      margin-bottom: 18px;
+    }
+
+    .browser-frame {
+      border: 1px solid #dcd6df;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(29, 28, 29, 0.07);
+      margin: 20px 0 16px;
+    }
+
+    .browser-bar {
+      background: #f2eef4;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e3dde6;
+      gap: 12px;
+    }
+
+    .browser-dots { display: flex; gap: 6px; }
+    .browser-dots i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .browser-dots i:nth-child(1) { background: #ff5f56; }
+    .browser-dots i:nth-child(2) { background: #ffbd2e; }
+    .browser-dots i:nth-child(3) { background: #27c93f; }
+
+    .browser-url {
+      flex: 1;
+      max-width: 460px;
+      background: #ffffff;
+      border: 1px solid #dfd8e2;
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .zoom-hint { font-size: 0.76rem; font-weight: 600; color: var(--slack-plum-light); }
+
+    .browser-img-wrap {
+      padding: 16px;
+      background: #fcfbfd;
+      text-align: center;
+      cursor: zoom-in;
+    }
+
+    .browser-img-wrap img {
+      max-width: 100%;
+      width: 560px;
+      height: auto;
+      border-radius: 10px;
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+
+    .browser-img-wrap:hover img { transform: scale(1.015); }
+
+    .caption {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 0 16px 14px;
+      background: #fcfbfd;
+    }
+
+    .endpoint-showcase {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      margin: 18px 0;
+      align-items: stretch;
+    }
+
+    .endpoint-card {
+      background: var(--slack-plum-tint);
+      border: 1.5px dashed #c8a4ce;
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .endpoint-card-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--slack-plum);
+    }
+
+    .endpoint-img-box {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      box-shadow: var(--shadow-sm);
+      cursor: zoom-in;
+    }
+
+    .endpoint-img-box img { height: 50px; width: auto; }
+
+    .endpoint-type-box {
+      background: #ffffff;
+      border: 1.5px solid var(--slack-plum);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .mock-input {
+      display: flex;
+      align-items: center;
+      background: #f9f7fa;
+      border: 1.5px solid #96b9d8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      font-size: 0.98rem;
+      overflow-x: auto;
+    }
+
+    .mock-input .typed {
+      color: var(--slack-plum);
+      font-weight: 800;
+      background: #efe0f2;
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-right: 1px;
+    }
+
+    .mock-input .suffix { color: var(--text-main); font-weight: 700; }
+
+    .verify-pill {
+      margin-top: 14px;
+      background: #eefaf4;
+      border: 1px solid #bce8d2;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      color: #16593c;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .option-box {
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 18px;
+      background: #fcfbfd;
+    }
+
+    .option-box h3 {
+      font-size: 0.98rem;
+      color: var(--slack-plum);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .option-box p { font-size: 0.89rem; color: var(--text-muted); margin-bottom: 0; }
+
+    .faq-section {
+      margin-top: 40px;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-soft);
+      padding: 32px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .faq-section h2 { font-size: 1.3rem; margin-bottom: 18px; color: var(--slack-plum); }
+    details { border-bottom: 1px solid var(--border-soft); padding: 14px 0; }
+    details:last-child { border-bottom: none; }
+
+    summary {
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-main);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.96rem;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font-size: 1.25rem; font-weight: 700; color: var(--slack-plum-light); }
+    details[open] summary::after { content: "−"; }
+    details p { margin-top: 10px; font-size: 0.92rem; color: var(--text-muted); padding-right: 24px; }
+
+    footer { text-align: center; margin-top: 36px; font-size: 0.84rem; color: var(--text-muted); }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 22, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.active { display: flex; }
+
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 88vh;
+      border-radius: 14px;
+      background: #ffffff;
+      padding: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding: 30px 22px; }
+      .step-card { padding: 22px 18px; }
+      .endpoint-showcase { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .top-bar, .btn-copy, .btn-open, .check-toggle, .zoom-hint { display: none !important; }
+      body { background: #ffffff; padding: 0; }
+      .hero { background: #4A154B !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .step-card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand-mini">
+        <svg width="22" height="22" viewBox="0 0 122.8 122.8" aria-hidden="true">
+          <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#e01e5a"/>
+          <path d="M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3z" fill="#36c5f0"/>
+          <path d="M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3z" fill="#2eb67d"/>
+          <path d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" fill="#ecb22e"/>
+        </svg>
+        <span>Guía Slack · Nuvika Edu</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="progress-label" id="progressLabel">0 de 4 completados</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn-top" onclick="window.print()" title="Imprimir o guardar como PDF">
+          🖨️ Guardar PDF
+        </button>
+        <button class="btn-top primary" onclick="downloadHTML()" title="Descargar copia del archivo HTML">
+          ⬇️ Descargar HTML
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-badges">
+        <span class="badge">📘 Manual de Incorporación</span>
+        <span class="badge badge-green">⏱️ Tiempo estimado: 4 min</span>
+      </div>
+      <h1>Cómo Crear tu Cuenta de Slack y Conectar el Punto de Alojamiento</h1>
+      <p>
+        Sigue este instructivo paso a paso para unirte correctamente al espacio oficial de <strong>Nuvika Edu</strong> cambiando la pantalla de creación inicial por la conexión mediante punto de alojamiento.
+      </p>
+
+      <div class="host-bar">
+        <div class="host-info">
+          <div class="host-img-chip zoomable" title="Ver imagen de referencia">
+            <img id="refBadgeImg" src="data:image/webp;base64,UklGRggEAABXRUJQVlA4IPwDAABwFQCdASqWADIAPtFiq02oJiQiJzVbWQAaCWkAFtM+Guwz/GeBvjGAznwYsORQ4GXDfVO8T/s/QjtsuMwjg/WP3Vv6Dx7/T3sD/rh0QHtAF2RSFC9f6+jldHw9C1hj9VjoPKqJMowNtSHHMbRiaVmqbg334wc7mwISKW+Ts/W4iQepS4w49tjiOt/wCcokkA8wYt9qWBzoYmXHB8bzf9pz0OtzXSUIq6TYG3BjsYXuizcCWQAA/vR8d3153DTvM+Izx927Eudim8FTPe4v8iN+R5mb/kKelXkGT/1Q3ObmvZt1yJSWBPwiC03Qxv++f/xxV6M5e9sVNAsd2JmVy6VmLlMQkvxSfzD9r99TiyfGKeiB/zO9ibrdAYLvTvR/q3FbgiHmXgpsRMxArvJC8vYoY/20XuXoxfAMQ/mfwBCBOxZO45V/FZAGPLmFsM37oBz3aRb3h/7BSpbhrKFlsodABkzD3T14+T06ijzK9XK5oBOh+msL7wt+SNVReD384IptYN4t584koKuJ+L03rMKptXtumkeuxYnBYOX3iw1Mpb274+D9g/si/6XMwEyCms7pm4JKhaEZd/otNfAERD62wPXwHGO+ItzSsnQe/YX3Z2rhgTd5bAYXpz5oSSA2W2l9e0ebr+RJISWOGUGRzx1pgQMSsN23r0ZDA9iENmgsHMD2RpwO8AFC4O8v24bSyod/fYPiq5ZPk82HDAi3nYmde55qyRK7b3KxZ9o3koazfdvmH5+53PGnQBZc1t38KZYMtTs21UBgrNT5YyZcBs+X8BurYMKqw/mB8bogo771gZJLdbkzxEOGo7sZ6PGh4Cjt2WZ+wFI/EsHTLlrExxyU2YKtQusf2Qus0zaJjzARV5dnxZ/5r/ddjp/QwlyyjodN6dzqBOmgkBko4CdawyM7mfATHEG6+kk1hIzai7VBGFZ9S0PQpm9XjlPAOK2RNZUHXhKmY9TcVAsO6O6NByy42GXx7BJ3rfrZ8zoqHxr8ybXyZsJ+zl/WIi7YsXau89F1h/LtJHIgJcUtMUX2qDj8EdjBfqMSB+RxO+0zR9lMTt7YAbBksNnZHbKELxlkM7KtH+3rljXRTh6IJGjHs++jcP5LdsCj0Mlkk1m0LSlAosAxbkhRG2RZrS+Q98ow970+74068ok+MvsbKsxGKIaZGHTv+KmJepVVLLMHr/7yYmpQ9DRpPZPR4o1dlGSWP8R8JAKMu35bHqxJGUgLsyDeBzDItiMICPQDoBkMDmoO0cc3/Ss3gwOczcgFBVDKpgYUbg96TWRZwFVIbPT24HpzHjRvaLjiAwh3B1LIvI2bWIJHzzahAgMCxF5oRQ7hSi/++q8j7tjcZ0AAAAA=" alt="Nuvika Edu - nuvikaedu.slack.com" />
+          </div>
+          <div class="host-text">
+            <small>Punto de alojamiento oficial</small>
+            <code id="workspaceUrl">nuvikaedu.slack.com</code>
+          </div>
+        </div>
+
+        <div class="host-actions">
+          <button class="btn-copy" id="copyBtn" onclick="copyHost('nuvikaedu')">
+            📋 Copiar "nuvikaedu"
+          </button>
+          <a class="btn-open" href="https://nuvikaedu.slack.com" target="_blank" rel="noopener noreferrer">
+            Ir al espacio ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div class="notice-banner">
+      <div class="notice-icon">⚠️</div>
+      <p>
+        <strong>¡Importante antes de empezar!</strong> El enlace general de inicio en Slack abre por defecto el formulario para crear una empresa o espacio desde cero. Si ingresas tu correo directamente ahí, no verás los canales de <strong>Nuvika Edu</strong>. Primero debes cambiar a un espacio de trabajo existente como se indica en el Paso 1.
+      </p>
+    </div>
+
+    <div class="steps-list">
+
+      <article class="step-card" id="card-1">
+        <div class="step-header">
+          <div class="step-title-group">
+            <div class="step-num">1</div>
+            <div class="step-meta">
+              <span>Pantalla inicial</span>
+              <h2>Cambiar a un espacio de trabajo existente</h2>
+            </div>
+          </div>
+          <label class="check-toggle">
+            <input type="checkbox" onchange="toggleStep(1, this.checked)" />
+            Marcar paso listo
+          </label>
+        </div>
+
+        <div class="step-body">
+          <div class="dont-box">
+            <strong>Evita este error común:</strong> No escribas tu correo electrónico en la casilla superior (<code>nombre@work-email.com</code>), ya que esa opción intenta crear un espacio de trabajo nuevo e independiente.
+          </div>
+          <p>
+            En la pantalla inicial de Slack, desplázate hasta la parte inferior —debajo de los botones de <strong>Google</strong>, <strong>Microsoft</strong> y <strong>Apple</strong>— donde aparece la pregunta <em>¿Ya estás usando Slack?</em> y haz clic en el enlace <span class="highlight-inline">Iniciar sesión en un espacio de trabajo existente</span> (resaltado en el recuadro rojo).
+          </p>
+
+          <div class="browser-frame">
+            <div class="browser-bar">
+              <div class="browser-dots"><i></i><i></i><i></i></div>
+              <div class="browser-url">slack.com/intl/es-co/get-started#/createnew</div>
+              <span class="zoom-hint">🔍 Clic para ampliar</span>
+            </div>
+            <div class="browser-img-wrap zoomable">
+              <img src="data:image/webp;base64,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" alt="Pantalla inicial de Slack señalando el enlace Iniciar sesión en un espacio de trabajo existente" />
+            </div>
+            <div class="caption">
+              Haz clic exactamente en el enlace inferior señalado dentro del recuadro rojo.
+            </div>
+          </div>
+
+          <div class="verify-pill">
+            <span>✅</span>
+            <div><strong>Verificación:</strong> El navegador cambiará a la pantalla titulada <em>Conectarse al espacio de trabajo</em>.</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step-card" id="card-2">
+        <div class="step-header">
+          <div class="step-title-group">
+            <div class="step-num">2</div>
+            <div class="step-meta">
+              <span>Punto de alojamiento</span>
+              <h2>Colocar la dirección de Nuvika Edu</h2>
+            </div>
+          </div>
+          <label class="check-toggle">
+            <input type="checkbox" onchange="toggleStep(2, this.checked)" />
+            Marcar paso listo
+          </label>
+        </div>
+
+        <div class="step-body">
+          <p>
+            En la pantalla <strong>Conectarse al espacio de trabajo</strong>, ubica la caja de texto que dice <code>tu-espacio-de-trabajo.slack.com</code>. Escribe únicamente <span class="highlight-inline">nuvikaedu</span> para completar el punto de alojamiento oficial <strong>nuvikaedu.slack.com</strong> y haz clic en el botón morado <strong>Continuar</strong>.
+          </p>
+
+          <div class="endpoint-showcase">
+            <div class="endpoint-card">
+              <span class="endpoint-card-label">Dato oficial del punto de alojamiento</span>
+              <div class="endpoint-img-box zoomable">
+                <img id="step2BadgeImg" alt="Referencia Nuvika Edu nuvikaedu.slack.com" />
+              </div>
+              <span style="font-size: 0.85rem; color: var(--text-muted);">
+                Nombre del espacio: <strong>Nuvika Edu</strong>
+              </span>
+            </div>
+
+            <div class="endpoint-type-box">
+              <span class="endpoint-card-label">Así debe verse el campo al escribirlo</span>
+              <div class="mock-input">
+                <span class="typed">nuvikaedu</span><span class="suffix">.slack.com</span>
+              </div>
+              <span style="font-size: 0.83rem; color: var(--text-muted);">
+                Todo en minúsculas, sin espacios ni tildes.
+              </span>
+            </div>
+          </div>
+
+          <div class="browser-frame">
+            <div class="browser-bar">
+              <div class="browser-dots"><i></i><i></i><i></i></div>
+              <div class="browser-url">slack.com/signin</div>
+              <span class="zoom-hint">🔍 Clic para ampliar</span>
+            </div>
+            <div class="browser-img-wrap zoomable">
+              <img src="data:image/webp;base64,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" alt="Pantalla Conectarse al espacio de trabajo donde se coloca la URL de Slack" />
+            </div>
+            <div class="caption">
+              Introduce <strong>nuvikaedu</strong> en el recuadro central y presiona <strong>Continuar</strong>.
+            </div>
+          </div>
+
+          <div class="verify-pill">
+            <span>✅</span>
+            <div><strong>Verificación:</strong> Serás redirigido automáticamente al portal de acceso exclusivo de <strong>Nuvika Edu</strong>.</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step-card" id="card-3">
+        <div class="step-header">
+          <div class="step-title-group">
+            <div class="step-num">3</div>
+            <div class="step-meta">
+              <span>Registro de usuario</span>
+              <h2>Ingresar o registrar tu correo electrónico</h2>
+            </div>
+          </div>
+          <label class="check-toggle">
+            <input type="checkbox" onchange="toggleStep(3, this.checked)" />
+            Marcar paso listo
+          </label>
+        </div>
+
+        <div class="step-body">
+          <p>
+            Una vez dentro del portal de <strong>Nuvika Edu</strong>, completa tu acceso según el tipo de invitación o correo con el que cuentes:
+          </p>
+
+          <div class="options-grid">
+            <div class="option-box">
+              <h3>📩 Con invitación previa</h3>
+              <p>
+                Si la institución ya autorizó o invitó tu correo, escribe tu dirección directamente y pulsa <strong>Continuar</strong>, o entra rápido con <strong>Google</strong>, <strong>Microsoft</strong> o <strong>Apple</strong>.
+              </p>
+            </div>
+            <div class="option-box">
+              <h3>🆕 Con dominio autorizado</h3>
+              <p>
+                Si ves en la parte inferior o superior el enlace <strong>Crear una cuenta</strong>, haz clic en él primero e introduce tu correo institucional para registrarte.
+              </p>
+            </div>
+          </div>
+
+          <div class="verify-pill">
+            <span>✅</span>
+            <div><strong>Verificación:</strong> Slack te enviará un código de verificación por correo o abrirá la ventana de autenticación de tu proveedor.</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step-card" id="card-4">
+        <div class="step-header">
+          <div class="step-title-group">
+            <div class="step-num">4</div>
+            <div class="step-meta">
+              <span>Activación final</span>
+              <h2>Confirmar el código y completar tu perfil</h2>
+            </div>
+          </div>
+          <label class="check-toggle">
+            <input type="checkbox" onchange="toggleStep(4, this.checked)" />
+            Marcar paso listo
+          </label>
+        </div>
+
+        <div class="step-body">
+          <p>
+            Abre la bandeja de entrada de tu correo electrónico (si no aparece en unos segundos, revisa <em>Spam</em>, <em>Promociones</em> o <em>Correo no deseado</em>) y localiza el mensaje de Slack con el <strong>código de confirmación de 6 dígitos</strong>.
+          </p>
+          <p>
+            Escribe el código en la pantalla de Slack, completa tu <strong>nombre y apellido</strong> tal como deseas aparecer ante tus compañeros y docentes, y acepta los términos para entrar.
+          </p>
+
+          <div class="verify-pill">
+            <span>🎉</span>
+            <div><strong>¡Listo!</strong> Tu cuenta quedará creada y conectada directamente a los canales de <strong>Nuvika Edu</strong>.</div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <section class="faq-section">
+      <h2>¿Tienes algún inconveniente durante el registro?</h2>
+
+      <details>
+        <summary>Slack indica que necesito una invitación para entrar al espacio</summary>
+        <p>
+          Por seguridad, los espacios de Slack solo permiten registrar correos previamente invitados o pertenecientes a un dominio autorizado. Verifica que estés escribiendo exactamente el mismo correo que registraste en <strong>Nuvika Edu</strong> o solicita al equipo coordinador que envíe la invitación a tu dirección.
+        </p>
+      </details>
+
+      <details>
+        <summary>¿Cómo coloco el punto de alojamiento desde la app móvil (Android o iPhone)?</summary>
+        <p>
+          Al abrir la app de Slack, toca <strong>Iniciar sesión</strong> → selecciona <strong>Ingresar URL del espacio de trabajo</strong> (o <em>Añadir espacio mediante URL</em>), escribe <code>nuvikaedu</code> antes de <code>.slack.com</code> y continúa con tu correo electrónico.
+        </p>
+      </details>
+
+      <details>
+        <summary>No me llega el correo con el código de 6 dígitos</summary>
+        <p>
+          Espera al menos 1 minuto y revisa la carpeta de <em>Correo no deseado / Spam</em>. Si usas una cuenta de Gmail o Microsoft asociada al mismo correo, también puedes regresar un paso atrás y elegir el botón directo de <strong>Continuar con Google</strong> o <strong>Continuar con Microsoft</strong> para evitar esperar el código.
+        </p>
+      </details>
+    </section>
+
+    <footer>
+      Guía interactiva de acceso a <strong>Nuvika Edu</strong> (<code>nuvikaedu.slack.com</code>) · Haz clic en cualquier imagen para verla en pantalla completa.
+    </footer>
+  </main>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Vista ampliada" />
+  </div>
+
+  <script>
+    document.getElementById('step2BadgeImg').src = document.getElementById('refBadgeImg').src;
+
+    document.querySelectorAll('.zoomable').forEach((wrap) => {
+      wrap.addEventListener('click', () => {
+        const img = wrap.querySelector('img');
+        if (img && img.src) {
+          document.getElementById('lightboxImg').src = img.src;
+          document.getElementById('lightbox').classList.add('active');
+        }
+      });
+    });
+
+    const completedSteps = new Set();
+
+    function toggleStep(stepNumber, isChecked) {
+      const card = document.getElementById('card-' + stepNumber);
+      if (isChecked) {
+        completedSteps.add(stepNumber);
+        card.classList.add('completed');
+      } else {
+        completedSteps.delete(stepNumber);
+        card.classList.remove('completed');
+      }
+      const count = completedSteps.size;
+      document.getElementById('progressFill').style.width = ((count / 4) * 100) + '%';
+      document.getElementById('progressLabel').textContent = count + ' de 4 completados';
+    }
+
+    function copyHost(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        const original = btn.innerHTML;
+        btn.innerHTML = '✅ ¡Copiado: nuvikaedu!';
+        setTimeout(() => { btn.innerHTML = original; }, 2200);
+      });
+    }
+
+    function downloadHTML() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'guia-registro-slack-nuvika-edu.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('active');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+  </script>
+</body>
+</html>

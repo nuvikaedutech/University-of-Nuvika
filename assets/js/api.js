@@ -1,0 +1,120 @@
+/**
+ * Nuvika University 2.0 · Conexión con el backend
+ * ------------------------------------------------------------------
+ * - Con NU_CONFIG.API_URL (URL /exec de Apps Script): todo pasa por el servidor.
+ * - Sin API_URL: modo demostración en este navegador (localStorage),
+ *   con el mismo motor y solo preguntas de demostración.
+ */
+var NUApi = (function () {
+  'use strict';
+  var cfg = window.NU_CONFIG || {};
+  var DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(cfg.API_URL || '');
+  var KEY = 'nu2_demo_v2';
+  var engine = null;
+
+  // ------------------------------------------------------------ almacén local (demo)
+  function cargar() {
+    try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.personas) return d; } catch (e) { }
+    return null;
+  }
+  var db = null;
+  function persistir() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { } }
+
+  var store = {
+    personaPorToken: function (t) { for (var k in db.personas) if (db.personas[k].token === t) return NUCore.clone(db.personas[k]); return null; },
+    persona: function (id) { return db.personas[id] ? NUCore.clone(db.personas[id]) : null; },
+    guardarPersona: function (p) { db.personas[p.id] = NUCore.clone(p); persistir(); },
+    personas: function () { return Object.keys(db.personas).map(function (k) { return NUCore.clone(db.personas[k]); }); },
+    guardarIntento: function (i) { db.intentos[i.id] = NUCore.clone(i); persistir(); },
+    intento: function (id) { return db.intentos[id] ? NUCore.clone(db.intentos[id]) : null; },
+    intentosDe: function (pid) { return Object.keys(db.intentos).map(function (k) { return db.intentos[k]; }).filter(function (i) { return i.personaId === pid; }).map(NUCore.clone); },
+    guardarEntrega: function (e) { db.entregas[e.id] = NUCore.clone(e); persistir(); },
+    entregasDe: function (pid) { return Object.keys(db.entregas).map(function (k) { return db.entregas[k]; }).filter(function (e) { return e.personaId === pid; }).map(NUCore.clone); },
+    guardarCert: function (c) { db.certs[c.id] = NUCore.clone(c); persistir(); },
+    cert: function (id) { return db.certs[id] ? NUCore.clone(db.certs[id]) : null; },
+    bitacora: function (ev) { ev.fecha = Date.now(); db.log.push(ev); if (db.log.length > 500) db.log.shift(); persistir(); }
+  };
+
+  /** Datos de ejemplo: un staff, dos candidatos para probar y varios candidatos ficticios en distintas etapas. */
+  function sembrar() {
+    db = { personas: {}, intentos: {}, entregas: {}, certs: {}, log: [], creado: Date.now() };
+    var C = NUCore;
+    function persona(id, token, rol, nombre, ruta, curso, fuente) {
+      var p = { id: id, token: token, rol: rol, nombre: nombre, email: '', ruta: ruta || '', curso: curso || '', fuente: fuente || '', creado: Date.now() - Math.floor(Math.random() * 9) * 864e5, activo: true, estado: ruta ? C.estadoInicial(ruta) : null, certId: '' };
+      db.personas[id] = p; return p;
+    }
+    persona('S-DEMO', 'demo-staff', 'staff', 'Entrenador demo');
+    persona('T-DEMO', 'demo-tutor', 'candidato', 'Tutor de prueba', 'tutor', 'roblox', 'Demostración');
+    persona('V-DEMO', 'demo-ventas', 'candidato', 'Asesora de prueba', 'ventas', '', 'Demostración');
+    // Candidatos ficticios para ver el panel con datos
+    var ej = [
+      ['T-EJ01', 'Valeria Ríos (ejemplo)', 'tutor', 'unity', 3, [92, 85, 88], 'en_revision'],
+      ['T-EJ02', 'Daniel Mora (ejemplo)', 'tutor', 'roblox', 2, [88, 80], null],
+      ['T-EJ03', 'Camila Duarte (ejemplo)', 'tutor', 'python', 7, [96, 90, 95, 93, 92, 94, 91], null],
+      ['V-EJ01', 'Andrea Quintero (ejemplo)', 'ventas', '', 4, [90, 85, 80, 83], 'en_revision'],
+      ['V-EJ02', 'Felipe Garzón (ejemplo)', 'ventas', '', 1, [84], null]
+    ];
+    ej.forEach(function (e) {
+      var p = persona(e[0], 'ej-' + e[0].toLowerCase(), 'candidato', e[1], e[2], e[3], 'Postulación');
+      var etapas = C.ruta(e[2]).etapas;
+      for (var i = 0; i < e[4]; i++) C.registrarResultado(p, etapas[i].id, e[5][i], true, Date.now() - (6 - i) * 864e5);
+      if (e[6]) {
+        var et = etapas[e[4]]; p.estado.etapas[et.id].estado = 'en_revision';
+        var ent = { id: 'E-' + e[0], personaId: p.id, etapa: et.id, fecha: Date.now() - 3600e3, estado: 'pendiente',
+          datos: et.id === 'practica' ? { proyecto: 'https://drive.google.com/file/d/ejemplo/view', video: 'https://drive.google.com/file/d/ejemplo-video/view' } : { m1: 'Hola, tiene toda la razón en preguntarlo. En el curso su hija trabaja en Roblox Studio, la herramienta para crear juegos, en clase en vivo con su tutor, y su proyecto queda privado. Le envío una guía corta para activar los controles parentales. ¿Se la paso?', m2: 'Hola, el precio del curso anual de Unity lo confirmo con coordinación y le escribo hoy mismo, igual que la política de devoluciones. ¿Le gustaría agendar la clase gratuita en familia de 60 minutos mientras tanto?', m3: 'Hola Marcela, ¿pudieron revisar la ficha de Python? Si tienen alguna duda sobre horarios o lo que se necesita, con gusto la resuelvo.' } };
+        db.entregas[ent.id] = ent; p.estado.etapas[et.id].entrega = ent.id;
+      }
+      if (e[4] === etapas.length) {
+        var idx = C.indice(p);
+        var c = { id: 'NUV-T-2026-DEMO01', personaId: p.id, nombre: p.nombre, ruta: p.ruta, curso: p.curso, indice: idx, nivel: C.nivelCertificado(idx), fecha: new Date().toISOString().slice(0, 10), estado: 'vigente', etapas: etapas.map(function (et) { return { nombre: et.nombre, puntaje: p.estado.etapas[et.id].puntaje }; }) };
+        db.certs[c.id] = c; p.certId = c.id;
+      }
+    });
+    persistir();
+  }
+
+  function motor() {
+    if (engine) return engine;
+    db = cargar(); if (!db) sembrar();
+    engine = NUEngine.crear({ core: NUCore, content: NUContent, banco: window.NUDemoBank, store: store, demo: true, urlBase: location.origin + location.pathname });
+    return engine;
+  }
+
+  /** Atajos exclusivos del modo demostración. */
+  var demoAcciones = {
+    demoAvanzar: function (q) {
+      var p = store.personaPorToken(q.token); if (!p) throw new Error('No existe.');
+      var sit = NUCore.situacion(p, Date.now()).filter(function (s) { return s.situacion !== 'aprobada'; })[0];
+      if (!sit) return { ok: true };
+      if (sit.tipo === 'modulos') NUCore.modulosRequeridos(NUContent, p).forEach(function (id) { p.estado.modulos[id] = { puntaje: 90, aprobado: true, intentos: 1 }; });
+      NUCore.registrarResultado(p, sit.id, 86, true, Date.now());
+      if (NUCore.listoParaCertificar(p) && !p.certId) {
+        var idx = NUCore.indice(p);
+        var c = { id: NUCore.idCertificado(p.ruta), personaId: p.id, nombre: p.nombre, ruta: p.ruta, curso: p.curso, indice: idx, nivel: NUCore.nivelCertificado(idx), fecha: new Date().toISOString().slice(0, 10), estado: 'vigente', etapas: NUCore.ruta(p.ruta).etapas.map(function (et) { return { nombre: et.nombre, puntaje: p.estado.etapas[et.id].puntaje }; }) };
+        store.guardarCert(c); p.certId = c.id;
+      }
+      store.guardarPersona(p); return { ok: true };
+    },
+    demoReiniciar: function () { localStorage.removeItem(KEY); engine = null; motor(); return { ok: true }; }
+  };
+
+  // ------------------------------------------------------------ llamada
+  function llamar(accion, q) {
+    q = q || {};
+    if (DEMO) {
+      return new Promise(function (res, rej) {
+        setTimeout(function () {
+          try { motor(); res(demoAcciones[accion] ? demoAcciones[accion](q) : engine.atender(accion, q)); }
+          catch (e) { rej(e); }
+        }, 120);
+      });
+    }
+    var body = JSON.stringify(Object.assign({ accion: accion }, q));
+    return fetch(cfg.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('El servidor respondió ' + r.status + '.'); return r.json(); })
+      .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'Error del servidor.'); e.code = j.code; throw e; } return j.data; })
+      .catch(function (e) { if (e instanceof TypeError) throw new Error('No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.'); throw e; });
+  }
+
+  return { llamar: llamar, DEMO: DEMO };
+})();
