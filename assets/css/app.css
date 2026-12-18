@@ -347,3 +347,39 @@ canvas.confeti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer
   .reveal { opacity: 1; translate: none; }
 }
 .hero::after { display: none; }
+
+/* ================= Seguimiento, semáforo y agenda (2.2) ================= */
+.luz { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; box-shadow: 0 0 0 3px rgba(0,0,0,.04); }
+.luz.verde { background: #22c55e; box-shadow: 0 0 10px rgba(34,197,94,.6); }
+.luz.amarillo { background: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,.6); }
+.luz.rojo { background: #ef4444; box-shadow: 0 0 12px rgba(239,68,68,.7); animation: latido 1.4s ease-in-out infinite; }
+.luz.azul { background: #3b82f6; }
+@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+.semaforo-bar { height: 8px; border-radius: 99px; background: linear-gradient(90deg, #22c55e 0%, #22c55e 55%, #f59e0b 75%, #ef4444 100%); position: relative; opacity: .9; }
+.semaforo-bar i { position: absolute; top: -4px; width: 3px; height: 16px; background: var(--ink); border-radius: 2px; left: 0; transform: translateX(-1px); display: block; }
+.semaforo-bar i { width: auto; background: none; } .semaforo-bar i::after { content: ''; position: absolute; right: -2px; top: 0; width: 4px; height: 16px; border-radius: 2px; background: var(--ink); }
+.plazo.rojo, .seg-card.rojo { border-color: #fecaca; background: linear-gradient(180deg, #fff5f5, #fff); }
+.plazo.amarillo, .seg-card.amarillo { border-color: #fde68a; background: linear-gradient(180deg, #fffbeb, #fff); }
+.sem-big { font-weight: 800; display: inline-flex; gap: 8px; align-items: center; }
+.t-rojo { color: var(--bad); }
+.k-btn { cursor: pointer; text-align: left; font: inherit; border: 1px solid var(--line); }
+.card.k-btn:hover { border-color: #c7d2fe; box-shadow: var(--sh-lg); }
+.seg.tabs button { font-weight: 700; }
+.nowrap { white-space: nowrap; }
+ul.hist { list-style: none; padding: 0; margin: 14px 0 0; border-left: 2px solid var(--line); }
+ul.hist li { padding: 6px 0 10px 14px; position: relative; }
+ul.hist li::before { content: ''; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--p2); }
+.slots { display: flex; flex-wrap: wrap; gap: 10px; }
+.slot { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 10px 14px; cursor: pointer; text-align: left; font: inherit; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.slot b { display: block; font-size: 18px; } .slot span { font-size: 12px; color: var(--ink-3); }
+.slot:hover { transform: translateY(-2px); border-color: var(--p2); box-shadow: var(--sh); }
+.dia h3 { text-transform: capitalize; margin-top: 14px; }
+.cita, .slot-row { display: flex; gap: 14px; align-items: center; }
+.slot-row { padding: 10px 0; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
+.slot-row.tomado .cal { background: var(--ok-bg); color: var(--ok); }
+.cal { width: 56px; height: 60px; border-radius: 14px; background: var(--info-bg); color: var(--p2); display: grid; place-items: center; text-align: center; flex: none; line-height: 1; padding: 6px 0; }
+.cal b { font-size: 22px; } .cal span { font-size: 11px; text-transform: uppercase; font-weight: 800; }
+.empty.small { padding: 18px; text-align: center; color: var(--ink-3); }
+.dia h3 { text-transform: none; } .dia h3::first-letter { text-transform: uppercase; }
+.lbl-row { margin-bottom: -8px; } .lbl-row .f { margin: 0; }
+@media (max-width: 620px) { .lbl-row { display: none; } }

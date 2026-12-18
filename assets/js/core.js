@@ -19,7 +19,12 @@ var NUCore = (function () {
     ESPERA_HORAS: 24,         // espera entre intentos fallidos
     GRACIA_SEG: 90,           // margen de envío después del tiempo límite
     MAX_SALIDAS: 3,           // salidas de la pestaña toleradas antes de marcar el intento
-    DISTINCION: 90            // Índice Nuvika para certificado con distinción
+    DISTINCION: 90,           // Índice Nuvika para certificado con distinción
+    PLAZO_DIAS_TUTOR: 14,     // días para completar la ruta del tutor (semáforo)
+    PLAZO_DIAS_VENTAS: 10,    // días para completar la ruta de ventas
+    AMARILLO_DIAS: 3,         // el semáforo pasa a amarillo cuando quedan estos días o menos
+    ROJO_DIAS: 1,             // y a rojo con este margen o al vencerse
+    CONTACTO_CADA_DIAS: 3     // cada cuántos días el entrenador debe contactar a la persona
   };
 
   var CURSOS = {
@@ -417,8 +422,38 @@ var NUCore = (function () {
     return s;
   }
 
+  var DIA = 86400000;
+  /**
+   * Semáforo de plazos de una persona.
+   * verde: va a tiempo · amarillo: quedan pocos días · rojo: casi vencido o vencido · azul: certificado.
+   * También calcula cuándo toca el próximo contacto del entrenador.
+   */
+  function semaforo(persona, t, conf) {
+    var c = cfg(conf), sg = persona.seguimiento || {};
+    var plazo = persona.ruta === 'ventas' ? c.PLAZO_DIAS_VENTAS : c.PLAZO_DIAS_TUTOR;
+    var inicio = persona.creado || t;
+    var limite = sg.limite || (inicio + plazo * DIA);
+    var contactos = sg.contactos || [];
+    var ultimo = contactos.length ? contactos[contactos.length - 1].fecha : null;
+    var proximo = sg.proximoContacto || ((ultimo || inicio) + c.CONTACTO_CADA_DIAS * DIA);
+    var restanteMs = limite - t, dias = Math.ceil(restanteMs / DIA);
+    var color, texto;
+    if (persona.certId) { color = 'azul'; texto = 'Certificado'; }
+    else if (restanteMs < 0) { color = 'rojo'; texto = 'Vencido hace ' + Math.max(1, Math.floor(-restanteMs / DIA)) + ' d'; }
+    else if (restanteMs <= c.ROJO_DIAS * DIA) { color = 'rojo'; texto = restanteMs < DIA ? 'Vence hoy' : 'Queda 1 día'; }
+    else if (dias <= c.AMARILLO_DIAS) { color = 'amarillo'; texto = 'Quedan ' + dias + ' días'; }
+    else { color = 'verde'; texto = 'Quedan ' + dias + ' días'; }
+    var total = Math.max(DIA, limite - inicio);
+    return {
+      color: color, texto: texto, limite: limite, dias: dias, vencido: restanteMs < 0 && !persona.certId,
+      usado: Math.max(0, Math.min(100, Math.round((t - inicio) * 100 / total))),
+      proximoContacto: persona.certId ? null : proximo, contactoVencido: !persona.certId && proximo <= t,
+      ultimoContacto: ultimo, contactos: contactos.length
+    };
+  }
+
   return {
-    VERSION: VERSION, DEFAULTS: DEFAULTS, CURSOS: CURSOS, RUTAS: RUTAS, RUBRICAS: RUBRICAS,
+    VERSION: VERSION, semaforo: semaforo, DIA: DIA, DEFAULTS: DEFAULTS, CURSOS: CURSOS, RUTAS: RUTAS, RUBRICAS: RUBRICAS,
     ruta: ruta, etapa: etapa, cfg: cfg, rubricaDe: rubricaDe, minimoDe: minimoDe, rng: rng, shuffle: shuffle, token: token, clone: clone,
     estadoInicial: estadoInicial, situacion: situacion, puedeIniciar: puedeIniciar,
     armarIntento: armarIntento, calificarExamen: calificarExamen,

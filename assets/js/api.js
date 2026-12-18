@@ -9,7 +9,7 @@ var NUApi = (function () {
   'use strict';
   var cfg = window.NU_CONFIG || {};
   var DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(cfg.API_URL || '');
-  var KEY = 'nu2_demo_v2';
+  var KEY = 'nu2_demo_v3';
   var engine = null;
 
   // ------------------------------------------------------------ almacén local (demo)
@@ -70,6 +70,18 @@ var NUApi = (function () {
         db.certs[c.id] = c; p.certId = c.id;
       }
     });
+    // Seguimiento, semáforo y agenda de ejemplo
+    var D = 864e5, ahora = Date.now();
+    var ev = persona('S-EV01', 'ej-evaluadora', 'staff', 'Laura Pineda (evaluadora, ejemplo)');
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    ev.agenda = [];
+    [[1, 10], [1, 11], [2, 15], [3, 9]].forEach(function (x, i) { ev.agenda.push({ id: 'SL-EJ' + i, inicio: hoy.getTime() + x[0] * D + x[1] * 3600e3, minutos: 30, enlace: 'https://meet.google.com/ejemplo-nuvika', ruta: 'todas', nota: '', reservadoPor: '' }); });
+    db.personas['S-DEMO'].agenda = [{ id: 'SL-DEMO1', inicio: hoy.getTime() + 2 * D + 17 * 3600e3, minutos: 30, enlace: 'https://meet.google.com/ejemplo-demo', ruta: 'todas', nota: '', reservadoPor: '' }];
+    var seg = { 'T-EJ01': [3, 'S-DEMO', 1], 'T-EJ02': [12, 'S-DEMO', 5], 'V-EJ01': [6, 'S-EV01', 1], 'V-EJ02': [11, 'S-DEMO', 4], 'T-DEMO': [0, 'S-DEMO', 0], 'V-DEMO': [0, 'S-DEMO', 0] };
+    Object.keys(seg).forEach(function (id) {
+      var p = db.personas[id], x = seg[id]; p.creado = ahora - x[0] * D; p.entrenador = x[1];
+      p.seguimiento = { contactos: x[2] ? [{ fecha: ahora - x[2] * D, tipo: 'WhatsApp', nota: 'Le recordé la siguiente etapa y confirmó que avanza esta semana.', por: 'Entrenador demo' }] : [] };
+    });
     persistir();
   }
 
@@ -109,7 +121,7 @@ var NUApi = (function () {
         }, 120);
       });
     }
-    var body = JSON.stringify(Object.assign({ accion: accion }, q));
+    var body = JSON.stringify(Object.assign({}, q, { __accion: accion }));
     return fetch(cfg.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' })
       .then(function (r) { if (!r.ok) throw new Error('El servidor respondió ' + r.status + '.'); return r.json(); })
       .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'Error del servidor.'); e.code = j.code; throw e; } return j.data; })
