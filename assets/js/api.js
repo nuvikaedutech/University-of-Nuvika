@@ -9,7 +9,7 @@ var NUApi = (function () {
   'use strict';
   var cfg = window.NU_CONFIG || {};
   var DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(cfg.API_URL || '');
-  var KEY = 'nu2_demo_v3';
+  var KEY = 'nu2_demo_v4';
   var engine = null;
 
   // ------------------------------------------------------------ almacén local (demo)
@@ -32,6 +32,8 @@ var NUApi = (function () {
     entregasDe: function (pid) { return Object.keys(db.entregas).map(function (k) { return db.entregas[k]; }).filter(function (e) { return e.personaId === pid; }).map(NUCore.clone); },
     guardarCert: function (c) { db.certs[c.id] = NUCore.clone(c); persistir(); },
     cert: function (id) { return db.certs[id] ? NUCore.clone(db.certs[id]) : null; },
+    seguimiento: function () { return (db.seg || []).map(NUCore.clone); },
+    guardarSeguimiento: function (clave, c) { var r = (db.seg || []).filter(function (x) { return x.Clave === clave; })[0]; if (!r) throw new Error('No existe.'); for (var k in c) r[k] = c[k]; r.Actualizado = new Date().toISOString().slice(0, 16).replace('T', ' '); persistir(); },
     bitacora: function (ev) { ev.fecha = Date.now(); db.log.push(ev); if (db.log.length > 500) db.log.shift(); persistir(); }
   };
 
@@ -82,6 +84,24 @@ var NUApi = (function () {
       var p = db.personas[id], x = seg[id]; p.creado = ahora - x[0] * D; p.entrenador = x[1];
       p.seguimiento = { contactos: x[2] ? [{ fecha: ahora - x[2] * D, tipo: 'WhatsApp', nota: 'Le recordé la siguiente etapa y confirmó que avanza esta semana.', por: 'Entrenador demo' }] : [] };
     });
+    // Hoja Seguimiento de ejemplo: postulantes que aún no entran y personas ya en la plataforma
+    var dia = function (n) { return new Date(ahora - n * D).toISOString().slice(0, 10); };
+    function fila(rol, nombre, email, tel, pais, ciudad, puntaje, prioridad, estado, fase, idp, slack, notas, n) {
+      return { Clave: rol.toLowerCase() + ':' + email, 'Fecha postulación': dia(n), Rol: rol, Nombre: nombre, Email: email, 'Teléfono': tel, 'País': pais, Ciudad: ciudad, Puntaje: puntaje, Prioridad: prioridad,
+        'Estado postulación': estado, Fase: fase, 'ID plataforma': idp || '', Slack: slack, Notas: notas || '', Actualizado: dia(0), Origen: '' };
+    }
+    db.seg = [
+      fila('Tutor', 'Mariana López (ejemplo)', 'mariana@ejemplo.com', '+57 300 000 0001', 'Colombia', 'Bogotá', 92, 'Alta', 'Nuevo', '1 · Postulado', '', 'Pendiente', '', 0),
+      fila('Tutor', 'Santiago Pérez (ejemplo)', 'santiago@ejemplo.com', '+52 55 0000 0002', 'México', 'CDMX', 81, 'Media', 'Nuevo', '1 · Postulado', '', 'Pendiente', '', 1),
+      fila('Ventas', 'Lucía Fernández (ejemplo)', 'lucia@ejemplo.com', '+51 900 000 003', 'Perú', 'Lima', 88, 'Alta', 'Entrevista', '1b · En entrevista', '', 'Pendiente', 'Entrevista el jueves 10 a. m.', 2),
+      fila('Promotor', 'Andrés Gil (ejemplo)', 'andres@ejemplo.com', '+57 300 000 0004', 'Colombia', 'Medellín', 70, 'Media', 'Nuevo', '1 · Postulado', '', 'No aplica', '', 3),
+      fila('Tutor', 'Paula Restrepo (ejemplo)', 'paula@ejemplo.com', '+56 9 0000 0005', 'Chile', 'Santiago', 55, 'Baja', 'Rechazado', 'Descartado', '', 'No aplica', 'No tiene disponibilidad en vacaciones.', 5),
+      fila('Tutor', 'Valeria Ríos (ejemplo)', 'valeria@ejemplo.com', '', 'Colombia', 'Cali', 90, 'Alta', 'Aprobado', '3 · Espera revisión o sesión', 'T-EJ01', 'Pendiente', '', 6),
+      fila('Tutor', 'Daniel Mora (ejemplo)', 'daniel@ejemplo.com', '', 'Ecuador', 'Quito', 84, 'Media', 'Aprobado', '2 · En formación', 'T-EJ02', 'Pendiente', '', 12),
+      fila('Tutor', 'Camila Duarte (ejemplo)', 'camila@ejemplo.com', '', 'Colombia', 'Bogotá', 97, 'Alta', 'Aprobado', '5 · Credenciales de Slack solicitadas', 'T-EJ03', 'Solicitado', '', 20),
+      fila('Ventas', 'Andrea Quintero (ejemplo)', 'andrea@ejemplo.com', '', 'Colombia', 'Barranquilla', 86, 'Alta', 'Aprobado', '3 · Espera revisión o sesión', 'V-EJ01', 'Pendiente', '', 7),
+      fila('Ventas', 'Felipe Garzón (ejemplo)', 'felipe@ejemplo.com', '', 'Venezuela', 'Caracas', 79, 'Media', 'Aprobado', '2 · En formación', 'V-EJ02', 'Pendiente', '', 11)
+    ];
     persistir();
   }
 

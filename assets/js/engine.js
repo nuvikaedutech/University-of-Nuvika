@@ -456,6 +456,60 @@ var NUEngine = (function () {
       return { agenda: agendaDe(yo, t), slack: yo.slack || '' };
     };
 
+    // ------------------------------------------------------------ hoja Seguimiento (postulantes)
+    var FASES_MANUALES = ['1 · Postulado', '1b · En entrevista', 'Descartado'];
+    var SLACK_ESTADOS = ['', 'Pendiente', 'Solicitado', 'Listo', 'No aplica'];
+    function hojaSeg() { if (!S.seguimiento) throw E('La hoja Seguimiento no está conectada en este servidor. Actualiza el código de Apps Script.'); return S.seguimiento(); }
+    function postulanteVista(r, porId, nombres, t) {
+      var p = r['ID plataforma'] ? porId[r['ID plataforma']] : null;
+      return {
+        clave: r.Clave, nombre: r.Nombre || '', rol: r.Rol || '', email: r.Email || '', telefono: String(r['Teléfono'] || ''), pais: r['País'] || '', ciudad: r.Ciudad || '',
+        puntaje: r.Puntaje === '' ? null : r.Puntaje, prioridad: r.Prioridad || '', estadoPostulacion: r['Estado postulación'] || '', fecha: r['Fecha postulación'] || '',
+        fase: r.Fase || '1 · Postulado', slack: r.Slack || '', notas: r.Notas || '', origen: /^https:\/\//.test(r.Origen || '') ? r.Origen : '', actualizado: r.Actualizado || '',
+        idPlataforma: r['ID plataforma'] || '',
+        plataforma: p ? { id: p.id, progreso: C.progreso(p), semaforo: C.semaforo(p, t, conf), entrenador: nombres[p.entrenador] || '', certId: p.certId || '', activo: p.activo !== false } : null
+      };
+    }
+
+    A.staffPostulantes = function (q) {
+      staff(q.token); var t = now();
+      var porId = {}, nombres = {};
+      S.personas().forEach(function (x) { porId[x.id] = x; if (x.rol === 'staff') nombres[x.id] = x.nombre; });
+      var filas = hojaSeg().filter(function (r) { return r.Clave && r.Nombre; }).map(function (r) { return postulanteVista(r, porId, nombres, t); });
+      return { postulantes: filas, fasesManuales: FASES_MANUALES, slackEstados: SLACK_ESTADOS.slice(1), cursos: C.CURSOS };
+    };
+
+    A.staffPostulante = function (q) {
+      var yo = staff(q.token);
+      var r = hojaSeg().filter(function (x) { return x.Clave === q.clave; })[0]; if (!r) throw E('Ese postulante ya no está en la hoja Seguimiento.');
+      var c = {}, d = q.cambios || {};
+      if (d.notas != null) c.Notas = String(d.notas).slice(0, 3000);
+      if (d.slack != null) { if (SLACK_ESTADOS.indexOf(d.slack) < 0) throw E('Estado de Slack no válido.'); c.Slack = d.slack; if (d.slack === 'Listo' && r['ID plataforma']) c.Fase = '6 · Activo'; }
+      if (d.fase != null) {
+        if (r['ID plataforma']) throw E('La fase de quien ya está en la plataforma se calcula sola con su avance.');
+        if (FASES_MANUALES.indexOf(d.fase) < 0) throw E('Fase no válida.'); c.Fase = d.fase;
+      }
+      if (!Object.keys(c).length) throw E('No hay cambios.');
+      S.guardarSeguimiento(q.clave, c);
+      S.bitacora({ tipo: 'seguimiento_hoja', persona: r['ID plataforma'] || r.Nombre, detalle: Object.keys(c).join(', ') + ' · ' + yo.nombre });
+      return { ok: true };
+    };
+
+    /** Crea su ruta en la plataforma desde la fila del postulante y deja el ID en la hoja. */
+    A.staffPostulanteInvitar = function (q) {
+      var yo = staff(q.token);
+      var r = hojaSeg().filter(function (x) { return x.Clave === q.clave; })[0]; if (!r) throw E('Ese postulante ya no está en la hoja Seguimiento.');
+      if (r['ID plataforma'] && S.persona(r['ID plataforma'])) throw E('Ya tiene ruta en la plataforma (' + r['ID plataforma'] + ').');
+      var ruta = q.ruta === 'ventas' ? 'ventas' : 'tutor';
+      if (ruta === 'tutor' && !C.CURSOS[q.curso]) throw E('Elige el curso que dictará.');
+      var p = nuevaPersona({ nombre: r.Nombre, email: r.Email, telefono: String(r['Teléfono'] || ''), pais: r['País'] || '', ruta: ruta, curso: ruta === 'tutor' ? q.curso : '', fuente: 'Seguimiento · ' + (r.Rol || 'postulación') + ' · invitado por ' + yo.nombre });
+      p.claveSeguimiento = r.Clave;
+      if (q.entrenador) { var en = S.persona(q.entrenador); if (en && en.rol === 'staff') p.entrenador = en.id; }
+      S.guardarPersona(p);
+      S.guardarSeguimiento(r.Clave, { 'ID plataforma': p.id, Fase: '2 · En formación', 'Etapa actual': C.ruta(ruta).etapas[0].nombre + ' · disponible', Progreso: '0/' + C.ruta(ruta).etapas.length });
+      return { id: p.id, link: link(p) };
+    };
+
     function nuevaPersona(d) {
       var p = { id: (d.ruta === 'ventas' ? 'V' : 'T') + '-' + C.token(6).toUpperCase(), token: C.token(28), rol: 'candidato', nombre: String(d.nombre).trim().slice(0, 120),
         email: d.email || '', telefono: d.telefono || '', pais: d.pais || '', ruta: d.ruta, curso: d.curso || '', fuente: d.fuente || '', creado: now(), activo: true,

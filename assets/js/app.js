@@ -491,6 +491,7 @@
       contactar: lista.filter(function (x) { return x.activo && x.semaforo.contactoVencido; }).length, rojo: lista.filter(function (x) { return x.activo && x.semaforo.color === 'rojo'; }).length,
       citas: (d.agenda || []).filter(function (x) { return x.reservadoPor && !x.pasado; }).length };
     if (F.vista === 'agenda') return vAgenda();
+    if (F.vista === 'postulantes') return vPostulantes();
     function embudo(rid) {
       var r = d.rutas[rid]; var de = lista.filter(function (x) { return x.ruta === rid; });
       var max = Math.max(1, de.length);
@@ -514,9 +515,88 @@
   }
   function tabsStaff() {
     var n = (S.staff.agenda || []).filter(function (x) { return x.reservadoPor && !x.pasado; }).length;
-    return '<div class="seg tabs mt" id="sv"><button data-v="candidatos" class="' + (F.vista === 'candidatos' ? 'on' : '') + '">👥 Candidatos y seguimiento</button><button data-v="agenda" class="' + (F.vista === 'agenda' ? 'on' : '') + '">📅 Mi agenda de examen final' + (n ? ' <span class="chip ok">' + n + '</span>' : '') + '</button></div>';
+    return '<div class="seg tabs mt" id="sv"><button data-v="candidatos" class="' + (F.vista === 'candidatos' ? 'on' : '') + '">👥 Candidatos y seguimiento</button><button data-v="postulantes" class="' + (F.vista === 'postulantes' ? 'on' : '') + '">📋 Postulantes</button><button data-v="agenda" class="' + (F.vista === 'agenda' ? 'on' : '') + '">📅 Mi agenda de examen final' + (n ? ' <span class="chip ok">' + n + '</span>' : '') + '</button></div>';
   }
   function enlazarTabs() { $$('#sv button').forEach(function (b) { b.onclick = function () { F.vista = b.getAttribute('data-v'); vStaff(); }; }); }
+
+  // ------------------------------------------------------------ tablero de postulantes (hoja Seguimiento)
+  var P = { rol: 'todos', q: '', descartados: false, datos: null };
+  var COLUMNAS = [['1 · Postulado', 'Postulados', '📥'], ['1b · En entrevista', 'En entrevista', '🗣️'], ['2 · En formación', 'En formación', '📚'], ['3 · Espera revisión', 'Esperan revisión o sesión', '⏳'], ['4 · Certificado', 'Certificados', '🎓'], ['5 · Credenciales', 'Slack solicitado', '💬'], ['6 · Activo', 'Activos', '✅'], ['Descartado', 'Descartados', '🗂️'], ['Inactivo', 'Inactivos', '⏸️']];
+  function columnaDe(fase) { for (var i = 0; i < COLUMNAS.length; i++) if (String(fase).indexOf(COLUMNAS[i][0]) === 0) return i; return 0; }
+  function vPostulantes() {
+    var d = S.staff;
+    app.innerHTML = topbar('<span class="chip">' + esc(d.staff.nombre) + '</span>') +
+      '<div class="wrap wide"><div class="row-sb mt2"><div><div class="eyebrow">Panel del entrenador</div><h2 class="mb0">Seguimiento de postulantes</h2></div><button class="btn sm ghost" id="rel">Actualizar</button></div>' + tabsStaff() +
+      '<div class="toolbar mt"><div class="seg" id="pr">' + [['todos', 'Todos'], ['Tutor', 'Tutores'], ['Ventas', 'Ventas'], ['Promotor', 'Promotores']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (P.rol === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<input class="in" id="pq" placeholder="Buscar por nombre, correo o ciudad" value="' + esc(P.q) + '"><label class="small chk"><input type="checkbox" id="pd"' + (P.descartados ? ' checked' : '') + '> Ver descartados e inactivos</label></div>' +
+      '<div id="kb" class="kanban mt"><div class="loading small"><div class="spinner"></div>Leyendo la hoja Seguimiento…</div></div><p class="small muted mt">Todo lo que cambies aquí se guarda en la hoja «Seguimiento». Las fases de quien ya está en la plataforma se actualizan solas con su avance.</p></div>' + footer();
+    enlazarTabs();
+    $('#rel').onclick = function () { P.datos = null; vPostulantes(); };
+    $$('#pr button').forEach(function (b) { b.onclick = function () { P.rol = b.getAttribute('data-v'); $$('#pr button').forEach(function (x) { x.classList.toggle('on', x === b); }); tablero(); }; });
+    $('#pq').oninput = function () { P.q = this.value; tablero(); };
+    $('#pd').onchange = function () { P.descartados = this.checked; tablero(); };
+    if (P.datos) return tablero();
+    API.llamar('staffPostulantes', { token: S.token }).then(function (r) { P.datos = r; tablero(); })
+      .catch(function (e) { $('#kb').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; });
+  }
+  function tablero() {
+    var r = P.datos; if (!r || !$('#kb')) return;
+    var q = P.q.toLowerCase();
+    var lista = r.postulantes.filter(function (x) { return (P.rol === 'todos' || x.rol.indexOf(P.rol) === 0) && (!q || (x.nombre + ' ' + x.email + ' ' + x.ciudad + ' ' + x.pais).toLowerCase().indexOf(q) >= 0); });
+    var cols = COLUMNAS.map(function () { return []; });
+    lista.forEach(function (x) { cols[columnaDe(x.fase)].push(x); });
+    $('#kb').innerHTML = COLUMNAS.map(function (c, i) {
+      if (i >= 7 && !P.descartados) return '';
+      var items = cols[i].sort(function (a, b) { return (Number(b.puntaje) || 0) - (Number(a.puntaje) || 0); });
+      return '<div class="kcol"><div class="khead"><span>' + c[2] + ' ' + c[1] + '</span><b>' + items.length + '</b></div>' + (items.length ? items.map(tarjeta).join('') : '<div class="kvacio">Nadie aquí</div>') + '</div>';
+    }).join('');
+    $$('#kb [data-k]').forEach(function (el) { el.onclick = function () { modalPostulante(r.postulantes.filter(function (x) { return x.clave === el.getAttribute('data-k'); })[0]); }; });
+  }
+  function tarjeta(x) {
+    var pl = x.plataforma, pri = { Alta: 'ok', Media: 'warn', Baja: 'grey' }[x.prioridad] || 'grey';
+    return '<button class="kcard" data-k="' + esc(x.clave) + '"><div class="row-sb"><b>' + esc(x.nombre) + '</b>' + (pl ? luz(pl.semaforo) : '') + '</div>' +
+      '<div class="small muted">' + esc(x.rol) + (x.ciudad || x.pais ? ' · ' + esc([x.ciudad, x.pais].filter(String).join(', ')) : '') + '</div>' +
+      '<div class="kmeta">' + (x.puntaje != null && x.puntaje !== '' ? '<span class="chip">' + esc(x.puntaje) + ' pts</span>' : '') + (x.prioridad ? '<span class="chip ' + pri + '">' + esc(x.prioridad) + '</span>' : '') + (x.notas ? '<span class="chip grey">📝</span>' : '') + (x.slack === 'Listo' ? '<span class="chip ok">Slack ✓</span>' : x.slack === 'Solicitado' ? '<span class="chip warn">Slack…</span>' : '') + '</div>' +
+      (pl ? '<div class="kprog"><span class="minibar"><i style="width:' + pl.progreso.pct + '%"></i></span><span class="small">' + pl.progreso.aprobadas + '/' + pl.progreso.total + (pl.entrenador ? ' · ' + esc(pl.entrenador) : '') + '</span></div>' : '') + '</button>';
+  }
+  function modalPostulante(x) {
+    if (!x) return;
+    var r = P.datos, pl = x.plataforma;
+    var bg = document.createElement('div'); bg.className = 'drawer-bg'; document.body.appendChild(bg);
+    var m = document.createElement('div'); m.className = 'modal modal-wide'; document.body.appendChild(m);
+    function cerrar() { m.remove(); bg.remove(); }
+    bg.onclick = cerrar;
+    var rutaSug = x.rol.indexOf('Ventas') === 0 || x.rol.indexOf('Promotor') === 0 ? 'ventas' : 'tutor';
+    m.innerHTML = '<div class="row-sb"><div><h2 class="mb0">' + esc(x.nombre) + '</h2><div class="small muted">' + esc(x.rol) + ' · postuló ' + esc(x.fecha || '—') + (x.estadoPostulacion ? ' · estado en el formulario: ' + esc(x.estadoPostulacion) : '') + '</div></div><button class="btn ghost sm" id="mx">Cerrar</button></div>' +
+      '<div class="grid g2 mt small"><div>✉️ ' + (x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : '—') + '</div><div>📱 ' + (x.telefono ? '<a href="https://wa.me/' + esc(x.telefono.replace(/[^0-9]/g, '')) + '" target="_blank" rel="noopener">' + esc(x.telefono) + '</a>' : '—') + '</div><div>📍 ' + esc([x.ciudad, x.pais].filter(String).join(', ') || '—') + '</div><div>⭐ Puntaje ' + esc(x.puntaje == null ? '—' : x.puntaje) + (x.prioridad ? ' · prioridad ' + esc(x.prioridad) : '') + '</div></div>' +
+      (x.origen ? '<p class="small mt mb0"><a href="' + esc(x.origen) + '" target="_blank" rel="noopener">Ver la postulación completa ↗</a></p>' : '') +
+      '<div class="grid g2 mt"><div><label class="f">Fase</label>' + (pl ? '<div class="in ro">' + esc(x.fase) + '</div><div class="small muted">Se actualiza sola con su avance.</div>' : '<select class="in" id="mf">' + r.fasesManuales.map(function (f) { return '<option' + (f === x.fase ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select>') + '</div>' +
+      '<div><label class="f">Cuenta de Slack</label><select class="in" id="ms">' + ['', ].concat(r.slackEstados).map(function (f) { return '<option value="' + esc(f) + '"' + (f === x.slack ? ' selected' : '') + '>' + esc(f || '—') + '</option>'; }).join('') + '</select></div></div>' +
+      '<label class="f">Notas del equipo</label><textarea class="in" id="mn" placeholder="Entrevista, disponibilidad, acuerdos…">' + esc(x.notas) + '</textarea>' +
+      '<div class="row-sb mt"><span class="small muted">' + (x.actualizado ? 'Actualizado ' + esc(x.actualizado) : '') + '</span><button class="btn dark" id="mg">Guardar cambios</button></div>' +
+      (pl ? '<div class="notice ok mt"><div class="row-sb"><div><b>En la plataforma</b> · ' + esc(pl.id) + ' · ' + pl.progreso.aprobadas + '/' + pl.progreso.total + ' etapas · ' + luz(pl.semaforo) + ' ' + esc(pl.semaforo.texto) + (pl.entrenador ? '<br>Entrenador: ' + esc(pl.entrenador) : '') + '</div><button class="btn sm primary" id="mo">Abrir su ficha</button></div></div>'
+        : '<div class="card mt inv-box"><h3>Invitar a la plataforma</h3><p class="small muted">Crea su ruta de formación y un enlace personal para enviárselo.</p><div class="grid g3"><div><label class="f">Ruta</label><select class="in" id="ir"><option value="tutor"' + (rutaSug === 'tutor' ? ' selected' : '') + '>Tutor</option><option value="ventas"' + (rutaSug === 'ventas' ? ' selected' : '') + '>Ventas</option></select></div><div id="icw"><label class="f">Curso</label><select class="in" id="ic">' + Object.keys(r.cursos).map(function (k) { return '<option value="' + k + '">' + esc(r.cursos[k].nombre) + '</option>'; }).join('') + '</select></div><div><label class="f">Entrenador</label><select class="in" id="ie"><option value="">Sin asignar</option>' + (S.staff.equipo || []).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === S.staff.staff.id ? ' selected' : '') + '>' + esc(e.nombre) + '</option>'; }).join('') + '</select></div></div><button class="btn primary mt" id="ii">Crear ruta y enlace</button><div id="ires"></div></div>');
+    $('#mx', m).onclick = cerrar;
+    $('#mg', m).onclick = function () {
+      var c = { notas: $('#mn', m).value, slack: $('#ms', m).value }; if ($('#mf', m)) c.fase = $('#mf', m).value;
+      this.disabled = true; var b = this;
+      API.llamar('staffPostulante', { token: S.token, clave: x.clave, cambios: c }).then(function () {
+        x.notas = c.notas; x.slack = c.slack; if (c.fase) x.fase = c.fase; if (c.slack === 'Listo' && pl) x.fase = '6 · Activo';
+        toast('Guardado en la hoja Seguimiento'); cerrar(); tablero();
+      }).catch(function (e) { fail(e); b.disabled = false; });
+    };
+    var mo = $('#mo', m); if (mo) mo.onclick = function () { cerrar(); abrirPersona(pl.id); };
+    var ir = $('#ir', m); if (ir) {
+      var sync = function () { $('#icw', m).style.visibility = ir.value === 'tutor' ? 'visible' : 'hidden'; }; ir.onchange = sync; sync();
+      $('#ii', m).onclick = function () {
+        this.disabled = true; var b = this;
+        API.llamar('staffPostulanteInvitar', { token: S.token, clave: x.clave, ruta: ir.value, curso: $('#ic', m).value, entrenador: $('#ie', m).value }).then(function (res) {
+          $('#ires', m).innerHTML = '<div class="notice ok mt"><b>Listo.</b> Envíale este enlace personal:<div class="copy mt"><input class="in" readonly value="' + esc(res.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(res.link) + '">Copiar</button></div></div>';
+          b.classList.add('hidden'); P.datos = null; cargarStaff().catch(function () { });
+        }).catch(function (e) { fail(e); b.disabled = false; });
+      };
+    }
+  }
 
   // ------------------------------------------------------------ agenda del evaluador final
   function vAgenda() {
