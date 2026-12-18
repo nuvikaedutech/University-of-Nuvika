@@ -475,7 +475,14 @@
     loading('Cargando panel…');
     cargarStaff().catch(function (e) { app.innerHTML = topbar() + '<div class="wrap"><div class="verify card"><div class="big">🔒</div><h2>Panel no disponible</h2><p class="muted">' + esc(e.message) + '</p></div></div>'; });
   }
-  function cargarStaff() { return API.llamar('staffResumen', { token: S.token }).then(function (d) { S.staff = d; vStaff(); }); }
+  function cargarStaff() {
+    return API.llamar('staffResumen', { token: S.token }).then(function (d) {
+      // Servidor anterior (sin seguimiento): valores neutros para no romper el panel
+      d.candidatos.forEach(function (x) { if (!x.semaforo) x.semaforo = { color: 'verde', texto: '—', limite: 0, contactoVencido: false }; });
+      d.agenda = d.agenda || []; d.equipo = d.equipo || []; d.config = d.config || {}; d.staff.id = d.staff.id || '';
+      S.staff = d; vStaff();
+    });
+  }
 
   function vStaff() {
     var d = S.staff; document.title = 'Panel del entrenador · Nuvika University';
