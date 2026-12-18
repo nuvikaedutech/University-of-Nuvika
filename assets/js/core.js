@@ -46,13 +46,15 @@ var NUCore = (function () {
       etapas: [
         { id: 'formacion', tipo: 'modulos',   nombre: 'Formación esencial',         peso: 10, minimo: 80,
           desc: 'Seis módulos cortos: ADN pedagógico, clase en 4 fases, manejo de grupo, bienestar y protección, herramientas y tu curso.' },
-        { id: 'criterio',  tipo: 'examen',    nombre: 'Juicio situacional',         peso: 15, minimo: 75, preguntas: 10, minutos: 20, banco: 'sjt_tutor',
+        { id: 'criterio',  tipo: 'examen',    nombre: 'Juicio situacional',         peso: 10, minimo: 75, preguntas: 10, minutos: 20, banco: 'sjt_tutor',
           desc: 'Situaciones reales de clase. Eliges la mejor decisión. Las preguntas marcadas como línea roja (protección infantil) no admiten error.' },
-        { id: 'tecnico',   tipo: 'examen',    nombre: 'Examen técnico del curso',   peso: 20, minimo: 80, preguntas: 20, minutos: 30, banco: 'curso',
+        { id: 'tecnico',   tipo: 'examen',    nombre: 'Examen técnico del curso',   peso: 15, minimo: 80, preguntas: 20, minutos: 30, banco: 'curso',
           desc: 'Preguntas al azar sobre el curso que vas a dictar: herramienta, guiones, errores frecuentes y manejo de la clase.' },
-        { id: 'simulador', tipo: 'simulador', nombre: 'Simulador de clase',         peso: 15, minimo: 75, sims: ['sofia', 'mateo', 'lucas'],
+        { id: 'practica',  tipo: 'entrega',   nombre: 'Proyecto práctico del curso', peso: 20, minimo: 80, rubrica: 'practica', porCurso: true, minimoPorCurso: { roblox: 70 },
+          desc: 'Construyes en la herramienta de tu curso el proyecto oficial del examen y lo explicas en video. Lo califica un entrenador con la rúbrica de tu curso.' },
+        { id: 'simulador', tipo: 'simulador', nombre: 'Simulador de clase',         peso: 10, minimo: 75, sims: ['sofia', 'mateo', 'lucas'],
           desc: 'Tres estudiantes, tres retos: Sofía se frustra, Mateo se adelanta y Lucas se desconecta. Cada decisión cuenta.' },
-        { id: 'video',     tipo: 'entrega',   nombre: 'Video demo de 15 a 20 min',  peso: 20, minimo: 80, rubrica: 'video',
+        { id: 'video',     tipo: 'entrega',   nombre: 'Video demo de 15 a 20 min',  peso: 15, minimo: 80, rubrica: 'video',
           desc: 'Grabas una clase simulada con cámara y pantalla compartida. El comité la califica con la rúbrica oficial de 100 puntos.' },
         { id: 'pretest',   tipo: 'vivo',      nombre: 'Clase en vivo con entrenador', peso: 20, minimo: 80, rubrica: 'pretest',
           desc: 'Dictas 15 minutos a un entrenador que actúa como estudiante. Es la prueba final antes del certificado.' }
@@ -82,6 +84,48 @@ var NUCore = (function () {
 
   /** Rúbricas que califica el staff. Cada criterio tiene un máximo; el total suma 100. */
   var RUBRICAS = {
+    practica_roblox: {
+      nombre: 'Rúbrica del proyecto práctico · Roblox Studio',
+      criterios: [
+        { id: 'obby',      nombre: 'Zona de obstáculos, forma no rectangular, lava y terreno', max: 12, ayuda: 'Parte 2 · D1: Spawn, meta con letrero, 6 plataformas saltables, Union o cuña, lava y Terrain.' },
+        { id: 'ambiente',  nombre: 'Ambiente, iluminación e interfaz (HUD en Scale)', max: 10, ayuda: 'Parte 2 · D2 y D3: ClockTime, efecto de ambiente, luz en la meta, HUD con UICorner.' },
+        { id: 'orden',     nombre: 'Organización del proyecto', max: 3, ayuda: 'Parte 2 · D4: Models y Folders con nombre, nada llamado «Part», todo anclado.' },
+        { id: 'lava',      nombre: 'Lava y monedas con marcador', max: 14, ayuda: 'Parte 3 · P1 y P2: Touched con Humanoid, leaderstats, debounce, monedas que giran y HUD al instante.' },
+        { id: 'servidor',  nombre: 'Puerta con tween, botón cliente-servidor y depuración', max: 17, ayuda: 'Parte 3 · P3 a P5: ProximityPrompt, RemoteEvent validado en el servidor, 4 errores corregidos.' },
+        { id: 'proyecto',  nombre: 'Proyecto integrador publicado', max: 22, ayuda: 'Parte 4: requisitos técnicos completos, código propio y experiencia publicada con .rbxl.' },
+        { id: 'videoexp',  nombre: 'Video explicativo y cierre docente', max: 22, ayuda: 'Parte 4: 6 a 10 min, las 5 secciones, código legible y cómo lo dividiría en clases. Sin proyecto o sin video no se aprueba.' }
+      ]
+    },
+    practica_minecraft: {
+      nombre: 'Rúbrica del proyecto práctico · Minecraft Education (BEG)',
+      criterios: [
+        { id: 'agent',     nombre: 'Torre con Agent: manejo, secuencia, movimientos y colocación', max: 30, ayuda: 'Sección B: torre de 1 nivel con techo, base definida, madera y bloques de cristal, ejecución correcta.' },
+        { id: 'errores',   nombre: 'Identificación y corrección de errores en la torre', max: 8, ayuda: 'Sección B: muestra un error sencillo y cómo lo corrigió.' },
+        { id: 'casa',      nombre: 'Casa Nuvika: dimensiones y características', max: 25, ayuda: 'Sección C: base 20 × 12, altura 5, ventanas de vidrio alineadas, tablones de roble, techo plano con borde, 4 lados unidos.' },
+        { id: 'codigo',    nombre: 'Organización del código o bloques del Agent', max: 15, ayuda: 'Sección C: secuencia clara, bucles y posición final controlada.' },
+        { id: 'video',     nombre: 'Video de sustentación y respuestas', max: 22, ayuda: 'Sección C: presentación, código, ejecución, recorrido final y las 6 preguntas respondidas en voz.' }
+      ]
+    },
+    practica_unity: {
+      nombre: 'Rúbrica del proyecto práctico · Parkour 3D en Unity',
+      criterios: [
+        { id: 'nivel',     nombre: 'Nivel de parkour jugable con Inicio, plataformas y meta', max: 20, ayuda: 'Colliders correctos, nada se cae al dar Play.' },
+        { id: 'lava',      nombre: 'Lava con Tag y respawn funcionando', max: 15, ayuda: 'RespawnJugador con CompareTag; explica la diferencia entre collider e Is Trigger.' },
+        { id: 'monedas',   nombre: 'Monedas, marcador y sonido', max: 20, ayuda: 'Moneda, ContadorPuntos y EfectosSonido del curso.' },
+        { id: 'portal',    nombre: 'Portal a la zona del Nivel 2 y build', max: 15, ayuda: 'PortalMeta y compilación que abre.' },
+        { id: 'video',     nombre: 'Video explicativo y preguntas abiertas A1 a A3', max: 30, ayuda: 'Explica como a un estudiante de 8 a 14 años y responde las tres preguntas abiertas del examen.' }
+      ]
+    },
+    practica_python: {
+      nombre: 'Rúbrica del proyecto práctico · Python «Viaje misterioso»',
+      criterios: [
+        { id: 'fallas',    nombre: 'Fallas reparadas en la beta del juego de Lila', max: 30, ayuda: 'Al menos 5 fallas de distintas sesiones, una línea por reto, con el juego funcionando.' },
+        { id: 'metodo',    nombre: 'Aplica los 4 pasos: observar, encontrar, modificar, probar', max: 20, ayuda: 'Se ve en el video en cada falla.' },
+        { id: 'creativo',  nombre: 'Personalización: skin, nivel o melodía propia en Pixel-Py-Lab', max: 15, ayuda: '' },
+        { id: 'explica',   nombre: 'Explica variables, condiciones, listas y bucles para 12 años', max: 20, ayuda: 'Ejemplos del juego, sin tecnicismos innecesarios.' },
+        { id: 'cierre',    nombre: 'Guardado del proyecto y cierre docente', max: 15, ayuda: 'Muestra cómo guarda y cómo dividiría lo hecho en las 6 sesiones.' }
+      ]
+    },
     video: {
       nombre: 'Rúbrica del video demo',
       criterios: [
@@ -185,12 +229,16 @@ var NUCore = (function () {
    * 'espera' (debe esperar antes de reintentar) o 'agotada' (sin intentos).
    * Las etapas son secuenciales y no compensatorias: hay que aprobar cada una.
    */
+  /** Rúbrica y mínimo de una etapa para una persona (algunas etapas cambian según el curso). */
+  function rubricaDe(persona, et) { return et.porCurso && persona && persona.curso ? et.rubrica + '_' + persona.curso : et.rubrica; }
+  function minimoDe(persona, et) { return et.minimoPorCurso && persona && et.minimoPorCurso[persona.curso] != null ? et.minimoPorCurso[persona.curso] : et.minimo; }
+
   function situacion(persona, ahora, conf) {
     var c = cfg(conf); var r = ruta(persona.ruta); var est = persona.estado;
     var out = []; var abierta = true;
     r.etapas.forEach(function (et) {
       var s = est.etapas[et.id] || { estado: 'pendiente', intentos: 0 };
-      var item = { id: et.id, nombre: et.nombre, tipo: et.tipo, peso: et.peso, minimo: et.minimo, puntaje: s.puntaje, intentos: s.intentos || 0, situacion: '' };
+      var item = { id: et.id, nombre: et.nombre, tipo: et.tipo, peso: et.peso, minimo: minimoDe(persona, et), rubrica: et.rubrica ? rubricaDe(persona, et) : null, puntaje: s.puntaje, intentos: s.intentos || 0, situacion: '' };
       if (s.estado === 'aprobada') item.situacion = 'aprobada';
       else if (!abierta) item.situacion = 'bloqueada';
       else if (s.estado === 'en_revision') item.situacion = 'en_revision';
@@ -371,7 +419,7 @@ var NUCore = (function () {
 
   return {
     VERSION: VERSION, DEFAULTS: DEFAULTS, CURSOS: CURSOS, RUTAS: RUTAS, RUBRICAS: RUBRICAS,
-    ruta: ruta, etapa: etapa, cfg: cfg, rng: rng, shuffle: shuffle, token: token, clone: clone,
+    ruta: ruta, etapa: etapa, cfg: cfg, rubricaDe: rubricaDe, minimoDe: minimoDe, rng: rng, shuffle: shuffle, token: token, clone: clone,
     estadoInicial: estadoInicial, situacion: situacion, puedeIniciar: puedeIniciar,
     armarIntento: armarIntento, calificarExamen: calificarExamen,
     calificarSimulador: calificarSimulador, calificarModulo: calificarModulo, modulosRequeridos: modulosRequeridos,

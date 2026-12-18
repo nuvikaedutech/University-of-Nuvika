@@ -458,6 +458,58 @@ var NUContent = (function () {
 
   /** Consignas de las entregas (video y mensajes) y de las sesiones en vivo. */
   var entregas = {
+    practica_roblox: {
+      titulo: 'Proyecto práctico · Roblox Studio',
+      consigna: '<p>Es la parte práctica del examen oficial de tutor de Roblox Studio. Puedes consultar la documentación oficial (create.roblox.com/docs). Todo el código evaluado debe ser tuyo y debes poder explicar cada línea: el código que no sepas explicar vale cero.</p>' +
+        '<ol><li><b>Diseño (archivo Apellido_Nombre_Practica.rbxl).</b> Zona de parkour con SpawnLocation, meta con letrero «Meta», al menos 6 plataformas saltables, una pieza no rectangular, un tramo de «Lava» (Neon o CrackedLava) y terreno con el Terrain Editor. Iluminación distinta a la predeterminada, un efecto de ambiente y una luz en la meta. HUD con «Monedas: 0» y botón «Velocidad» en Scale con UICorner. Todo agrupado, con nombres claros y anclado.</li>' +
+        '<li><b>Programación (mismo archivo).</b> Lava que reinicia al jugador (Touched + Humanoid, funciona si la duplicas). leaderstats con Monedas, 5 monedas que giran, suman 1, desaparecen y vuelven a los 5 s sin sumar doble. Puerta con ProximityPrompt y TweenService que se cierra sola. RemoteEvent PedirVelocidad: el servidor sube WalkSpeed a 32 por 5 s con espera de 10 s por jugador. Corrige el script de curación con al menos 4 errores y explícalos en comentarios.</li>' +
+        '<li><b>Proyecto integrador (72 h).</b> Elige obby cronometrado, ronda de recolección, tienda de mejoras o una propuesta libre aprobada. Debe tener Script y LocalScript, RemoteEvent o RemoteFunction validado en el servidor, variables, condicionales, un ciclo, una función propia, una tabla, un evento del motor, UI que cambia y un efecto de retroalimentación. Publícalo (puede ser privado, compartido con el evaluador).</li>' +
+        '<li><b>Video de 6 a 10 min</b> (YouTube no listado o Drive con lectura): presentación, demostración jugando, recorrido de diseño, explicación del código (servidor y cliente) y cierre docente: un error que resolviste y cómo lo dividirías en clases para estudiantes de 10 a 15 años.</li></ol>' +
+        '<p class="small muted">Aprobación: 70 o más. Sin proyecto que abra o sin video no se aprueba. Descuentos: video fuera de 6 a 10 min (−2), código ilegible (−2), entrega tardía (−5 por cada 24 h).</p>',
+      campos: [
+        { id: 'practica', tipo: 'url', etiqueta: 'Enlace al archivo Apellido_Nombre_Practica.rbxl (Drive)' },
+        { id: 'experiencia', tipo: 'url', etiqueta: 'Enlace de la experiencia publicada en Roblox' },
+        { id: 'proyecto', tipo: 'url', etiqueta: 'Enlace al .rbxl del proyecto integrador (Drive)' },
+        { id: 'video', tipo: 'url', etiqueta: 'Enlace del video explicativo' },
+        { id: 'opcion', tipo: 'text', etiqueta: 'Opción elegida (A, B, C o D) y modelos del Toolbox usados' }
+      ]
+    },
+    practica_minecraft: {
+      titulo: 'Proyecto práctico · Minecraft Education (examen BEG)',
+      consigna: '<p>Es la parte práctica del examen BEG de la Academia de Tutores Nuvika. Usa Minecraft Education y el <b>Agent</b>. Tu entrenador te entrega la cuenta de práctica: tiene un número limitado de intentos, así que planifica antes de ejecutar.</p>' +
+        '<ol><li><b>Torre con el Agent.</b> Una torre de 1 nivel con techo: base definida, al menos dos tipos de bloque (madera y <b>bloques</b> de cristal, no paneles), secuencia organizada y ejecución correcta. Muestra cómo accedes al Agent, programas movimientos y colocación, ejecutas, compruebas y corriges un error sencillo.</li>' +
+        '<li><b>Casa Nuvika con el Agent.</b> Base rectangular de 20 × 12 bloques, altura de 5 bloques, ventanas de vidrio alineadas, paredes de tablones de roble, techo plano y sólido de 20 × 12 con borde de madera sobresaliente, y los cuatro lados unidos.</li>' +
+        '<li><b>Video de sustentación</b> (pantalla con audio, sin necesidad de rostro): presentación del reto, vista del código o bloques, ejecución, recorrido final por el exterior y respuestas en voz a: ¿los cuatro lados quedaron unidos y cómo lo comprobaste?, ¿se respetaron 20 × 12 y 5 de altura?, ¿cómo alineaste las ventanas?, ¿cómo hiciste el techo plano?, ¿qué error tuviste y cómo lo corregiste? y ¿el Agent terminó en una posición controlada?</li></ol>' +
+        '<p class="small muted">Aprobación: 80 o más.</p>',
+      campos: [
+        { id: 'torre', tipo: 'url', etiqueta: 'Enlace al video o captura de la torre con el Agent' },
+        { id: 'video', tipo: 'url', etiqueta: 'Enlace del video de sustentación de la casa Nuvika' },
+        { id: 'notas', tipo: 'text', etiqueta: '¿Qué dificultad tuviste y cómo la resolviste? (una línea)' }
+      ]
+    },
+    practica_unity: {
+      titulo: 'Proyecto práctico · Parkour 3D en Unity',
+      consigna: '<p>Construye tu versión del proyecto del Módulo 1 (clases 1 a 6) y grábate explicándolo como a un estudiante de 8 a 14 años.</p>' +
+        '<ol><li><b>Nivel jugable</b> con plataforma Inicio, recorrido y meta; nada se cae al dar Play.</li><li><b>Lava</b> con el Tag Lava y el script RespawnJugador.</li><li><b>Monedas, marcador y sonido</b> con Moneda, ContadorPuntos y EfectosSonido.</li><li><b>Portal</b> al Nivel 2 con PortalMeta y un build que abre.</li>' +
+        '<li><b>Video de 8 a 12 min</b> en el que muestras el juego, explicas cada script y respondes en voz: A1, la diferencia entre un collider normal y uno con Is Trigger para un niño de 9 años; A2, qué revisas si el personaje cae atravesando Inicio; A3, cómo cierras la clase 4 a tiempo si vas 15 minutos atrasado.</li></ol>' +
+        '<p class="small muted">Aprobación: 80 o más.</p>',
+      campos: [
+        { id: 'proyecto', tipo: 'url', etiqueta: 'Enlace al proyecto o al build (Drive)' },
+        { id: 'video', tipo: 'url', etiqueta: 'Enlace del video explicativo' }
+      ]
+    },
+    practica_python: {
+      titulo: 'Proyecto práctico · Python «Viaje misterioso»',
+      consigna: '<p>Trabaja sobre la beta del juego de Lila en Pixel-Py-Lab como lo haría un estudiante, y grábate explicándolo para alguien de 12 años.</p>' +
+        '<ol><li><b>Repara al menos 5 fallas</b> de sesiones distintas (variables, condiciones o listas, bucles o colisiones, tiempo o estados), cambiando una línea por reto.</li><li><b>Aplica los cuatro pasos</b> en cada falla: observar, encontrar, modificar y probar.</li><li><b>Personaliza</b> el juego: una skin, un tramo de nivel o una melodía propia.</li>' +
+        '<li><b>Video de 8 a 12 min</b>: el juego antes y después, cada falla explicada con un ejemplo del juego, cómo guardas el proyecto y cómo repartirías lo hecho en las 6 sesiones del curso.</li></ol>' +
+        '<p class="small muted">Aprobación: 80 o más.</p>',
+      campos: [
+        { id: 'proyecto', tipo: 'url', etiqueta: 'Enlace al archivo del juego guardado (Drive)' },
+        { id: 'video', tipo: 'url', etiqueta: 'Enlace del video explicativo' },
+        { id: 'fallas', tipo: 'text', etiqueta: '¿Qué fallas reparaste? (resumen en una línea)' }
+      ]
+    },
     video: {
       titulo: 'Tu video demo',
       consigna: '<p>Graba una sesión simulada de <b>15 a 20 minutos</b> de un bloque real de tu curso, con <b>cámara y pantalla compartida</b> en la herramienta del alumno, hablándole a un alumno imaginario de 8 a 12 años.</p><ol><li><b>Apertura (2–3 min):</b> saludo enérgico, pregunta de conexión, reto del día.</li><li><b>Teoría y práctica (10–12 min):</b> concepto simple, pantalla compartida, pausas y preguntas al alumno.</li><li><b>Cierre (2–3 min):</b> recapitulación, felicitación y reto para casa.</li></ol><p>Sube el video a Drive, Loom o YouTube (oculto) con acceso «cualquier persona con el enlace». Si tienes un tropiezo, no detengas la grabación: evaluamos cómo lo resuelves.</p>',

@@ -68,7 +68,7 @@ var NUEngine = (function () {
         persona: { id: p.id, nombre: p.nombre, ruta: p.ruta, rutaNombre: r.nombre, curso: p.curso || '', cursoNombre: p.curso && C.CURSOS[p.curso] ? C.CURSOS[p.curso].nombre : '', creado: p.creado },
         etapas: C.situacion(p, t, conf).map(function (s) {
           var et = C.etapa(p.ruta, s.id);
-          s.desc = et.desc; s.preguntas = et.preguntas || null; s.minutos = et.minutos || null; s.sims = et.sims || null; s.rubrica = et.rubrica || null;
+          s.desc = et.desc; s.preguntas = et.preguntas || null; s.minutos = et.minutos || null; s.sims = et.sims || null; s.rubrica = et.rubrica ? C.rubricaDe(p, et) : null;
           var st = p.estado.etapas[s.id] || {};
           s.mejor = st.mejor || null; s.puntajeUltimo = st.puntajeUltimo != null ? st.puntajeUltimo : null; s.comentario = st.comentario || ''; s.debiles = st.debiles || null;
           return s;
@@ -77,7 +77,8 @@ var NUEngine = (function () {
         sims: p.estado.sims || {},
         indice: C.indice(p), progreso: C.progreso(p),
         cert: resumenCert(p.certId ? S.cert(p.certId) : null),
-        config: { INTENTOS_MAX: conf.INTENTOS_MAX, ESPERA_HORAS: conf.ESPERA_HORAS, MAX_SALIDAS: conf.MAX_SALIDAS }
+        config: { INTENTOS_MAX: conf.INTENTOS_MAX, ESPERA_HORAS: conf.ESPERA_HORAS, MAX_SALIDAS: conf.MAX_SALIDAS },
+        recursos: { kitVentas: p.ruta === 'ventas' && /^https:\/\//.test(conf.KIT_VENTAS_URL || '') ? conf.KIT_VENTAS_URL : '', guiaSlack: /^https:\/\//.test(conf.SLACK_GUIA_URL || '') ? conf.SLACK_GUIA_URL : '' }
       };
     }
 
@@ -231,7 +232,7 @@ var NUEngine = (function () {
       var ok = C.puedeIniciar(p, et.id, now(), conf);
       if (!ok.ok) throw E(ok.motivo, 'bloqueado');
       var datos = q.datos || {};
-      var def = K.entregas[et.rubrica];
+      var def = K.entregas[C.rubricaDe(p, et)];
       def.campos.forEach(function (c) {
         var v = String(datos[c.id] || '').trim();
         if (!v) throw E('Completa: ' + c.etiqueta);
@@ -241,8 +242,8 @@ var NUEngine = (function () {
       });
       var e = { id: 'E' + C.token(8), personaId: p.id, etapa: et.id, datos: datos, fecha: now(), estado: 'pendiente' };
       S.guardarEntrega(e);
-      p.estado.etapas[et.id].estado = 'en_revision';
-      p.estado.etapas[et.id].entrega = e.id;
+      var se = p.estado.etapas[et.id] || (p.estado.etapas[et.id] = { estado: 'pendiente', intentos: 0 });
+      se.estado = 'en_revision'; se.entrega = e.id;
       S.guardarPersona(p);
       S.bitacora({ tipo: 'entrega', persona: p.id, detalle: et.id });
       return { ok: true, vista: vista(p) };
@@ -289,12 +290,12 @@ var NUEngine = (function () {
       var et = C.etapa(p.ruta, q.etapa);
       if (!et || (et.tipo !== 'entrega' && et.tipo !== 'vivo')) throw E('Esta etapa no se califica con rúbrica.');
       var sit = C.puedeIniciar(p, et.id, now(), conf);
-      var st = p.estado.etapas[et.id];
+      var st = p.estado.etapas[et.id] || (p.estado.etapas[et.id] = { estado: 'pendiente', intentos: 0 });
       if (et.tipo === 'entrega' && st.estado !== 'en_revision') throw E('El candidato aún no ha enviado esta entrega.');
       if (!sit.ok && st.estado !== 'en_revision') throw E(sit.motivo);
-      var r = C.calificarRubrica(et.rubrica, q.valores || {});
+      var r = C.calificarRubrica(C.rubricaDe(p, et), q.valores || {});
       if (r.faltan.length) throw E('Falta calificar: ' + r.faltan.join(', '));
-      var aprobada = r.puntaje >= et.minimo;
+      var aprobada = r.puntaje >= C.minimoDe(p, et);
       C.registrarResultado(p, et.id, r.puntaje, aprobada, now());
       st.comentario = String(q.comentario || '').slice(0, 2000); st.evaluador = yo.nombre; st.rubrica = q.valores;
       if (st.entrega) { var en = S.entregasDe(p.id).filter(function (e) { return e.id === st.entrega; })[0]; if (en) { en.estado = aprobada ? 'aprobada' : 'no aprobada'; en.puntaje = r.puntaje; en.evaluador = yo.nombre; S.guardarEntrega(en); } }

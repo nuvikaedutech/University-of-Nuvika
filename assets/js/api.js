@@ -9,7 +9,7 @@ var NUApi = (function () {
   'use strict';
   var cfg = window.NU_CONFIG || {};
   var DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(cfg.API_URL || '');
-  var KEY = 'nu2_demo_v1';
+  var KEY = 'nu2_demo_v2';
   var engine = null;
 
   // ------------------------------------------------------------ almacén local (demo)
@@ -48,9 +48,9 @@ var NUApi = (function () {
     persona('V-DEMO', 'demo-ventas', 'candidato', 'Asesora de prueba', 'ventas', '', 'Demostración');
     // Candidatos ficticios para ver el panel con datos
     var ej = [
-      ['T-EJ01', 'Valeria Ríos (ejemplo)', 'tutor', 'unity', 4, [92, 85, 88, 80], 'en_revision'],
+      ['T-EJ01', 'Valeria Ríos (ejemplo)', 'tutor', 'unity', 3, [92, 85, 88], 'en_revision'],
       ['T-EJ02', 'Daniel Mora (ejemplo)', 'tutor', 'roblox', 2, [88, 80], null],
-      ['T-EJ03', 'Camila Duarte (ejemplo)', 'tutor', 'python', 6, [96, 90, 95, 92, 94, 91], null],
+      ['T-EJ03', 'Camila Duarte (ejemplo)', 'tutor', 'python', 7, [96, 90, 95, 93, 92, 94, 91], null],
       ['V-EJ01', 'Andrea Quintero (ejemplo)', 'ventas', '', 4, [90, 85, 80, 83], 'en_revision'],
       ['V-EJ02', 'Felipe Garzón (ejemplo)', 'ventas', '', 1, [84], null]
     ];
@@ -61,7 +61,7 @@ var NUApi = (function () {
       if (e[6]) {
         var et = etapas[e[4]]; p.estado.etapas[et.id].estado = 'en_revision';
         var ent = { id: 'E-' + e[0], personaId: p.id, etapa: et.id, fecha: Date.now() - 3600e3, estado: 'pendiente',
-          datos: et.id === 'video' ? { link: 'https://drive.google.com/file/d/ejemplo/view', bloque: 'Clase 2 · Personaje y cámara' } : { m1: 'Hola, tiene toda la razón en preguntarlo. En el curso su hija trabaja en Roblox Studio, la herramienta para crear juegos, en clase en vivo con su tutor, y su proyecto queda privado. Le envío una guía corta para activar los controles parentales. ¿Se la paso?', m2: 'Hola, el precio del curso anual de Unity lo confirmo con coordinación y le escribo hoy mismo, igual que la política de devoluciones. ¿Le gustaría agendar la clase gratuita en familia de 60 minutos mientras tanto?', m3: 'Hola Marcela, ¿pudieron revisar la ficha de Python? Si tienen alguna duda sobre horarios o lo que se necesita, con gusto la resuelvo.' } };
+          datos: et.id === 'practica' ? { proyecto: 'https://drive.google.com/file/d/ejemplo/view', video: 'https://drive.google.com/file/d/ejemplo-video/view' } : { m1: 'Hola, tiene toda la razón en preguntarlo. En el curso su hija trabaja en Roblox Studio, la herramienta para crear juegos, en clase en vivo con su tutor, y su proyecto queda privado. Le envío una guía corta para activar los controles parentales. ¿Se la paso?', m2: 'Hola, el precio del curso anual de Unity lo confirmo con coordinación y le escribo hoy mismo, igual que la política de devoluciones. ¿Le gustaría agendar la clase gratuita en familia de 60 minutos mientras tanto?', m3: 'Hola Marcela, ¿pudieron revisar la ficha de Python? Si tienen alguna duda sobre horarios o lo que se necesita, con gusto la resuelvo.' } };
         db.entregas[ent.id] = ent; p.estado.etapas[et.id].entrega = ent.id;
       }
       if (e[4] === etapas.length) {

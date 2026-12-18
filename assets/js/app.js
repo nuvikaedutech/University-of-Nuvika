@@ -57,9 +57,10 @@
     function lista(r) { return '<ol>' + r.etapas.map(function (e) { return '<li><b>' + esc(e.nombre) + '</b> <span class="muted small">· mínimo ' + e.minimo + '</span></li>'; }).join('') + '</ol>'; }
     app.innerHTML = topbar('<a class="btn sm ghost" href="#verificar" data-act="go" data-h="#verificar">Verificar certificado</a>') +
       '<section class="hero"><div class="wrap grid-hero"><div><span class="kicker">Nuvika University 2.0</span><h1>Solo enseña con Nuvika quien <em>demuestra</em> que vale la pena.</h1><p class="lead">Formación, exámenes al azar con tiempo, simuladores de clase y de venta, video demo y prueba en vivo. Cada etapa se aprueba por separado y la protección infantil no admite error. Al final, un certificado verificable.</p>' + demo +
-      '<div class="stats"><div><b>12</b><span>etapas evaluadas</span></div><div><b>150+</b><span>preguntas en banco privado</span></div><div><b>6</b><span>simuladores ramificados</span></div><div><b>80/100</b><span>mínimo por etapa</span></div></div></div>' +
-      '<div class="hero-card"><div class="small" style="color:#a5f3fc;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Ruta del tutor</div>' +
-      tut.etapas.map(function (e, i) { return '<div class="row"><div class="n">' + (i + 1) + '</div><div><b>' + esc(e.nombre) + '</b><span>' + esc(e.desc.split('.')[0]) + '.</span></div></div>'; }).join('') + '</div></div></section>' +
+      '<div class="stats"><div><b data-count="' + (tut.etapas.length + ven.etapas.length) + '">' + (tut.etapas.length + ven.etapas.length) + '</b><span>etapas evaluadas</span></div><div><b data-count="200" data-suf="+">200+</b><span>preguntas en banco privado</span></div><div><b data-count="' + Object.keys(K.sims).length + '">' + Object.keys(K.sims).length + '</b><span>simuladores ramificados</span></div><div><b>80/100</b><span>mínimo por etapa</span></div></div></div>' +
+      '<div class="hero-side"><img class="masc-hero" src="assets/img/camaleon.png" alt="Mascota de Nuvika"><div class="hero-card tilt"><div class="small" style="color:#a5f3fc;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Ruta del tutor</div>' +
+      tut.etapas.map(function (e, i) { return '<div class="row"><div class="n">' + (i + 1) + '</div><div><b>' + esc(e.nombre) + '</b><span>' + esc(e.desc.split('.')[0]) + '.</span></div></div>'; }).join('') + '</div></div></div>' + aurora() + '</section>' +
+      marquee() +
       '<section class="block"><div class="wrap"><div class="eyebrow">Dos rutas, un estándar</div><h2 class="big">Certificamos personas, no asistencias.</h2><div class="grid g2 mt">' +
       '<div class="card track"><span class="chip tag">' + tut.etapas.length + ' etapas</span><div class="feature"><div class="ic">🎓</div></div><h3>' + esc(tut.nombre) + '</h3><p class="muted">' + esc(tut.promesa) + '</p><div class="pill-list">' + Object.keys(C.CURSOS).map(function (k) { return '<span class="chip grey">' + esc(C.CURSOS[k].nombre) + '</span>'; }).join('') + '</div>' + lista(tut) + '</div>' +
       '<div class="card track"><span class="chip tag">' + ven.etapas.length + ' etapas</span><div class="feature"><div class="ic">🤝</div></div><h3>' + esc(ven.nombre) + '</h3><p class="muted">' + esc(ven.promesa) + '</p><div class="pill-list"><span class="chip grey">Método VACI</span><span class="chip grey">Conversación en 6 pasos</span><span class="chip grey">Lo que nunca decimos</span></div>' + lista(ven) + '</div></div></div></section>' +
@@ -70,8 +71,27 @@
       feat('🧪', 'Simuladores ramificados', 'Sofía se frustra, Mateo se adelanta, Lucas se desconecta; un papá teme a Roblox. Se califica cada decisión, no la memoria.') +
       feat('🎥', 'Evidencia humana', 'Video demo y prueba en vivo calificados con las rúbricas oficiales de Nuvika por entrenadores y coordinación.') +
       feat('✅', 'Certificado verificable', 'Código único, Índice Nuvika y nivel. Cualquier familia o colegio puede verificarlo; si se revoca, deja de ser válido.') +
-      '</div><div class="vs mt2"><div class="a"><h3>Antes</h3><ul><li>Hojas sueltas y checklist manual</li><li>Un examen fijo que circula entre candidatos</li><li>Sin práctica de situaciones difíciles</li><li>Sin forma de verificar a un tutor</li></ul></div><div class="b"><h3>Nuvika University 2.0</h3><ul><li>Ruta guiada con etapas que se desbloquean</li><li>Bancos al azar, tiempo y banderas de integridad</li><li>Simuladores de clase y de venta</li><li>Certificado con código, nivel y verificación pública</li></ul></div></div></div></section>' + footer();
+      '</div><div class="vs mt2"><div class="a"><h3>Antes</h3><ul><li>Hojas sueltas y checklist manual</li><li>Un examen fijo que circula entre candidatos</li><li>Sin práctica de situaciones difíciles</li><li>Sin forma de verificar a un tutor</li></ul></div><div class="b"><h3>Nuvika University 2.0</h3><ul><li>Ruta guiada con etapas que se desbloquean</li><li>Bancos al azar, tiempo y banderas de integridad</li><li>Simuladores de clase y de venta</li><li>Certificado con código, nivel y verificación pública</li></ul></div></div></div></section>' +
+      seccionMascotas() + seccionRecursos() + footer();
   }
+  function aurora() { return '<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><div class="sparks" aria-hidden="true">' + new Array(14).join('<span></span>') + '</div>'; }
+  function marquee() {
+    var t = ['Roblox Studio', 'Minecraft Education', 'Unity', 'Python', 'Protección infantil', 'Método VACI', 'Simuladores', 'Video demo', 'Prueba en vivo', 'Certificado verificable'];
+    var fila = t.map(function (x) { return '<span>' + x + '</span>'; }).join('<i>✦</i>');
+    return '<div class="marquee" aria-hidden="true"><div>' + fila + '<i>✦</i>' + fila + '<i>✦</i></div></div>';
+  }
+  function seccionMascotas() {
+    return '<section class="block mascots-block"><div class="wrap"><div class="mascots card tilt"><div class="mascots-img"><img class="float" src="assets/img/camaleon.png" alt="Camaleón de Nuvika"><img class="float d2" src="assets/img/lila.png" alt="Lila, la gata del curso de Python"></div><div><div class="eyebrow">Te acompañan en la ruta</div><h2 class="big">Nuestro camaleón y Lila te guían en cada etapa.</h2><p class="muted">El camaleón de Nuvika te dice qué sigue en tu ruta, y Lila, la gata del curso de Python, acompaña a quienes enseñan ese curso. Ellos celebran contigo cada etapa aprobada. El certificado, eso sí, te lo ganas tú.</p></div></div></div></section>';
+  }
+  function seccionRecursos() {
+    return '<section class="block" style="padding-top:0"><div class="wrap"><div class="eyebrow">Kit de bienvenida</div><h2 class="big">Todo lo que necesitas para arrancar, en un solo lugar.</h2><div class="grid g3 mt">' +
+      recurso('💬', 'Guía para abrir Slack', 'Paso a paso para activar tu cuenta en el Slack de Nuvika cuando recibas tu invitación.', guiaSlack(), 'Abrir la guía') +
+      recurso('🎮', 'Presentación Unity para familias', 'Lo que ven los papás del curso de Unity. Útil para tutores y asesores.', 'recursos/kit/unity-familias.html', 'Ver presentación') +
+      recurso('🐍', 'Python: el viaje misterioso', 'Las seis misiones del curso de Python con Lila, tal como se presentan a las familias.', 'recursos/kit/python-viaje-misterioso.html', 'Ver presentación') +
+      '</div><p class="small muted mt">El kit de ventas completo, con precios y comisiones, se abre desde el panel de cada asesor. No es público.</p></div></section>';
+  }
+  function guiaSlack(v) { return (v && v.recursos && v.recursos.guiaSlack) || 'recursos/guia-slack.html'; }
+  function recurso(ic, t, d, href, cta, destacado) { return '<a class="card res' + (destacado ? ' hot' : '') + '" href="' + esc(href) + '" target="_blank" rel="noopener"><div class="ic">' + ic + '</div><h3>' + esc(t) + '</h3><p class="muted small">' + esc(d) + '</p><span class="go">' + esc(cta) + ' →</span></a>'; }
   function feat(ic, t, d) { return '<div class="card feature"><div class="ic">' + ic + '</div><h3>' + t + '</h3><p class="muted mb0">' + d + '</p></div>'; }
 
   // ============================================================ VERIFICACIÓN PÚBLICA
@@ -139,11 +159,48 @@
     }).join('');
     var certBanner = v.cert ? '<div class="card" style="background:var(--grad);color:#fff;border:0;margin-bottom:16px"><div class="row-sb"><div><div class="small" style="opacity:.85;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Certificado ' + esc(v.cert.nivel) + '</div><h2 style="margin:4px 0">¡Lo lograste! Índice Nuvika ' + v.cert.indice + '/100</h2><div class="small" style="opacity:.9">Código ' + esc(v.cert.id) + '</div></div><button class="btn" style="background:#fff;color:var(--ink)" data-act="go" data-h="#cert">Ver mi certificado</button></div></div>' : '';
     app.innerHTML = topbar('<span class="chip grey">' + esc(v.persona.id) + '</span>') + head(v) +
-      '<div class="wrap dash-body"><div class="layout"><div>' + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side"><div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
+      '<div class="wrap dash-body"><div class="layout"><div>' + guia(v, actualIdx) + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side">' + recursosPanel(v) + '<div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
       '<div class="card"><h3>¿Necesitas ayuda?</h3><p class="muted small">Escríbele a tu entrenador o al soporte de la academia.</p><a class="btn ghost sm" href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Soporte en Telegram</a></div>' +
       (API.DEMO && !v.cert ? '<div class="card"><h3>Atajo de demostración</h3><p class="muted small">Aprueba la etapa actual con 86 para ver las siguientes pantallas. No existe en la versión real.</p><button class="btn sm dark" id="demoAv">Aprobar etapa actual</button></div>' : '') +
       '</aside></div></div>' + footer();
     var d = $('#demoAv'); if (d) d.onclick = function () { API.llamar('demoAvanzar', { token: S.token }).then(refrescar).then(vPanel).catch(fail); };
+    celebrar(v);
+  }
+
+  // Mascota guía: el camaleón para todos; Lila acompaña la ruta de Python.
+  function mascota(v) { return v.persona.curso === 'python' ? { img: 'assets/img/lila.png', nombre: 'Lila' } : { img: 'assets/img/camaleon.png', nombre: 'Camaleón Nuvika' }; }
+  function guia(v, idx) {
+    var m = mascota(v), e = idx >= 0 ? v.etapas[idx] : null, txt;
+    if (v.cert) txt = '¡Certificado! Tu siguiente paso es activar tu cuenta de Slack: el equipo ya recibió el aviso y te llegará la invitación. Abre la guía de Slack para tenerlo listo.';
+    else if (!e) txt = 'Todo en orden. Estamos emitiendo tu certificado.';
+    else if (e.situacion === 'en_revision') txt = 'Tu entrega de «' + e.nombre + '» ya está con un entrenador. Te avisamos cuando tenga calificación.';
+    else if (e.situacion === 'espera') txt = 'Respira y repasa lo que marcamos como débil. Podrás reintentar «' + e.nombre + '» el ' + fecha(e.disponibleEn, true) + '.';
+    else if (e.tipo === 'modulos') txt = 'Empieza por la formación: módulos cortos con un mini quiz cada uno. Necesitas 80 o más en cada quiz para desbloquear lo siguiente.';
+    else if (e.tipo === 'examen') txt = 'Sigue «' + e.nombre + '»: ' + e.preguntas + ' preguntas al azar en ' + e.minutos + ' minutos. Busca un lugar tranquilo y no salgas de la pestaña.';
+    else if (e.tipo === 'entrega') txt = 'Sigue «' + e.nombre + '». Lee bien la consigna y revisa que tus enlaces se abran sin pedir permiso.';
+    else if (e.tipo === 'simulador') txt = 'Toca practicar con casos reales. No hay respuesta mágica: piensa primero en el niño o en la familia.';
+    else if (e.tipo === 'vivo') txt = 'Llegaste a la prueba en vivo. Prepárala como una clase de verdad.';
+    else txt = 'Sigue «' + e.nombre + '». ¡Vas muy bien!';
+    return '<div class="guia"><img class="float" src="' + m.img + '" alt="' + esc(m.nombre) + '"><div class="bubble"><b>' + esc(m.nombre) + '</b><span>' + esc(txt) + '</span></div></div>';
+  }
+  function recursosPanel(v) {
+    var items = [];
+    items.push(['💬', 'Guía para abrir Slack', guiaSlack(v), !!v.cert]);
+    if (v.persona.ruta === 'ventas') {
+      if (v.recursos && v.recursos.kitVentas) items.push(['🧰', 'Kit de ventas completo', v.recursos.kitVentas, false]);
+      items.push(['🎮', 'Presentación Unity para familias', 'recursos/kit/unity-familias.html', false]);
+      items.push(['🐍', 'Python: el viaje misterioso', 'recursos/kit/python-viaje-misterioso.html', false]);
+    } else if (v.persona.curso === 'unity') items.push(['🎮', 'Así presentamos Unity a las familias', 'recursos/kit/unity-familias.html', false]);
+    else if (v.persona.curso === 'python') items.push(['🐍', 'Así presentamos Python a las familias', 'recursos/kit/python-viaje-misterioso.html', false]);
+    return '<div class="card recursos"><h3>Tus recursos</h3>' + items.map(function (x) { return '<a class="rlink' + (x[3] ? ' hot' : '') + '" href="' + esc(x[2]) + '" target="_blank" rel="noopener"><span class="ic">' + x[0] + '</span><span>' + esc(x[1]) + (x[3] ? '<small>Tu siguiente paso</small>' : '') + '</span></a>'; }).join('') +
+      (v.persona.ruta === 'ventas' && !(v.recursos && v.recursos.kitVentas) ? '<p class="small muted mb0 mt">Tu entrenador te comparte el kit de ventas completo (precios y comisiones). Es de uso interno.</p>' : '') + '</div>';
+  }
+  // Confeti cuando hay una etapa aprobada nueva desde la última visita.
+  function celebrar(v) {
+    if (!window.NUFx) return;
+    var k = 'nu2_vistas_' + v.persona.id, antes = Number(localStorage.getItem(k) || -1), ahora = v.progreso.aprobadas + (v.cert ? 1 : 0);
+    localStorage.setItem(k, ahora);
+    if (antes >= 0 && ahora > antes) setTimeout(function () { NUFx.confeti(); }, 250);
   }
 
   function accion(e) {
@@ -279,6 +336,7 @@
       var motivo = r.aprobada ? '' : r.criticasFalladas ? 'Fallaste ' + r.criticasFalladas + ' pregunta(s) de línea roja.' : r.banderas.indexOf('fuera_de_tiempo') >= 0 ? 'El envío llegó fuera de tiempo.' : 'Necesitabas ' + r.minimo + '.';
       app.innerHTML = topbar() + '<div class="wrap"><div class="exam"><div class="card result ' + (r.aprobada ? '' : 'fail') + ' mt2"><div class="eyebrow">' + (r.aprobada ? 'Etapa aprobada' : 'Etapa no aprobada') + '</div><div class="score">' + r.puntaje + '</div><p class="muted">' + r.correctas + ' de ' + r.total + ' correctas. ' + esc(motivo) + '</p>' + (r.banderas.length ? '<p class="flag">Registro de integridad: ' + esc(r.banderas.join(' · ')) + '</p>' : '') + '<div class="secbars">' + secs + '</div>' + (!r.aprobada && r.debiles.length ? '<div class="notice warn mt">Repasa: <b>' + esc(r.debiles.join(', ')) + '</b>. Podrás volver a intentarlo después del tiempo de espera.</div>' : '') + '<div class="mt2"><button class="btn primary" data-act="go" data-h="#">Volver a mi ruta</button></div></div></div></div>' + footer();
       history.replaceState(null, '', '#resultado');
+      if (r.aprobada && window.NUFx) NUFx.confeti();
     }).catch(function (e) { fail(e); refrescar().then(function () { go('#'); }); });
   }
 
@@ -316,6 +374,7 @@
         var pasos = r.pasos.map(function (p, i) { var n = s.nodos[p.nodo]; return '<div class="q"><div class="small muted">Decisión ' + (i + 1) + '</div><div class="stem" style="font-weight:600">' + esc(n.opciones[p.opcion].t) + '</div><div class="row-sb"><span class="small">' + esc(p.fb) + '</span><span class="chip ' + (p.p === p.mejor ? 'ok' : p.p >= 5 ? 'warn' : 'bad') + '">' + p.p + '/' + p.mejor + '</span></div></div>'; }).join('');
         app.innerHTML = topbar() + '<div class="wrap"><div class="sim">' + volver('Volver a los casos', '#sims') + '<div class="card result ' + (r.puntaje >= 60 ? '' : 'fail') + '"><div class="eyebrow">' + esc(s.titulo) + '</div><div class="score">' + r.puntaje + '</div>' + (r.critico ? '<div class="notice bad mt"><b>Línea roja.</b> Una de tus decisiones pone en riesgo a un niño o a una familia. Este caso queda con un máximo de 40.</div>' : '') + '<div class="secbars">' + comp + '</div>' + (r.completo ? '<div class="notice ' + (r.aprobada ? 'ok' : 'warn') + ' mt">' + (r.aprobada ? '¡Etapa aprobada! Promedio ' + r.promedio + '.' : 'Promedio actual ' + r.promedio + (r.casoBajo ? '. Algún caso está por debajo de 60: repítelo.' : '.')) + '</div>' : '') + '</div><h3 class="mt2">Tus decisiones</h3>' + pasos + '<div class="mt"><button class="btn primary" data-act="go" data-h="' + (r.aprobada ? '#' : '#sims') + '">Continuar</button></div></div></div>' + footer();
         history.replaceState(null, '', '#simres');
+        if (r.puntaje >= 80 && window.NUFx) NUFx.confeti(90);
       }).catch(function (e) { fail(e); });
     }
     paso();
@@ -360,6 +419,7 @@
     var c = S.vista.cert; if (!c) return go('#');
     var url = base() + '?v=' + encodeURIComponent(c.id);
     app.innerHTML = topbar() + '<div class="wrap">' + volver() + '<div class="row-sb no-print"><h2 class="mb0">Tu certificado</h2><div style="display:flex;gap:8px"><button class="btn ghost" data-act="copy" data-v="' + esc(url) + '">Copiar enlace de verificación</button><button class="btn primary" data-act="print">Descargar PDF</button></div></div><div class="cert-wrap">' + htmlCert(c) + '</div></div>' + footer();
+    if (window.NUFx && !sessionStorage.getItem('nu2_cf_' + c.id)) { sessionStorage.setItem('nu2_cf_' + c.id, '1'); NUFx.confeti(200); }
   }
   function certPublico(id) {
     loading('Buscando certificado…');
@@ -459,12 +519,12 @@
   }
 
   function modalRubrica(p, etapaId, v) {
-    var et = C.etapa(p.ruta, etapaId); var rub = C.RUBRICAS[et.rubrica];
+    var et = C.etapa(p.ruta, etapaId); var rub = C.RUBRICAS[C.rubricaDe(p, et)]; var minimo = C.minimoDe(p, et);
     var m = document.createElement('div'); m.className = 'modal'; m.style.width = 'min(640px,94vw)'; m.style.maxHeight = '90vh'; m.style.overflow = 'auto';
-    m.innerHTML = '<h2>' + esc(rub.nombre) + '</h2><p class="muted small">' + esc(p.nombre) + ' · mínimo para aprobar: ' + et.minimo + '/100</p>' + rub.criterios.map(function (c) { return '<div class="rub"><div><b>' + esc(c.nombre) + '</b>' + (c.ayuda ? '<small>' + esc(c.ayuda) + '</small>' : '') + '</div><input class="in" type="number" min="0" max="' + c.max + '" step="1" data-c="' + c.id + '" placeholder="0–' + c.max + '"></div>'; }).join('') +
+    m.innerHTML = '<h2>' + esc(rub.nombre) + '</h2><p class="muted small">' + esc(p.nombre) + ' · mínimo para aprobar: ' + minimo + '/100</p>' + rub.criterios.map(function (c) { return '<div class="rub"><div><b>' + esc(c.nombre) + '</b>' + (c.ayuda ? '<small>' + esc(c.ayuda) + '</small>' : '') + '</div><input class="in" type="number" min="0" max="' + c.max + '" step="1" data-c="' + c.id + '" placeholder="0–' + c.max + '"></div>'; }).join('') +
       '<div class="row-sb mt"><b>Total: <span id="rt">0</span>/100</b><span id="rr" class="chip grey">—</span></div><label class="f">Comentario para el candidato</label><textarea class="in" id="rc" placeholder="Fortalezas y qué mejorar"></textarea><div class="row-sb mt"><button class="btn ghost" id="rx">Cancelar</button><button class="btn primary" id="rs">Guardar calificación</button></div>';
     document.body.appendChild(m);
-    function total() { var t = 0; $$('[data-c]', m).forEach(function (i) { t += Math.min(Number(i.max), Math.max(0, Number(i.value) || 0)); }); $('#rt', m).textContent = t; var ok = t >= et.minimo; $('#rr', m).className = 'chip ' + (ok ? 'ok' : 'bad'); $('#rr', m).textContent = ok ? 'Aprueba' : 'No aprueba'; }
+    function total() { var t = 0; $$('[data-c]', m).forEach(function (i) { t += Math.min(Number(i.max), Math.max(0, Number(i.value) || 0)); }); $('#rt', m).textContent = t; var ok = t >= minimo; $('#rr', m).className = 'chip ' + (ok ? 'ok' : 'bad'); $('#rr', m).textContent = ok ? 'Aprueba' : 'No aprueba'; }
     $$('[data-c]', m).forEach(function (i) { i.oninput = total; });
     $('#rx', m).onclick = function () { m.remove(); };
     $('#rs', m).onclick = function () {
