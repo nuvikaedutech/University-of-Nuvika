@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nuvika · Portal del Tutor</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #081220; }
+    iframe { border: 0; width: 100%; height: 100%; display: block; }
+    .msg { color: #fff; font: 15px/1.5 Arial, sans-serif; max-width: 520px; margin: 15vh auto; padding: 24px; background: #112545; border-radius: 14px; }
+    .msg code { background: #0c1b33; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <!--
+    Versión para GitHub Pages: solo "envuelve" el portal que publica Apps Script.
+    1) Pega abajo la URL /exec de tu aplicación web.
+    2) Sube este archivo a tu repositorio con el nombre index.html.
+    El link personal se pasa automáticamente:
+      ?t=...  → Portal del Tutor
+      ?e=...  → Panel del Entrenador
+      ?r=...  → Panel del Reclutador
+  -->
+  <script>
+    var PORTAL_URL = "https://script.google.com/macros/s/AKfycbyD0mjoIPGmE2meTl-58p263LZhC7aXOX6Wq6o-hu3wiiJoSp_MEG2W8p8xmTWIvX_UXg/exec";
+    if (/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(PORTAL_URL)) {
+      // Toma solo el token del link (letras y números) y se lo pasa a Apps Script
+      var q = new URLSearchParams(location.search);
+      var limpio = function (v) { return (v || '').replace(/[^A-Za-z0-9]/g, ''); };
+      var e = limpio(q.get('e')), r = limpio(q.get('r')), t = limpio(q.get('t'));
+      var src = PORTAL_URL + (e ? '?e=' + e : r ? '?r=' + r : t ? '?t=' + t : '');
+      document.title = e ? 'Nuvika · Panel del Entrenador' : r ? 'Nuvika · Panel del Reclutador' : 'Nuvika · Portal del Tutor';
+      document.write('<iframe src="' + src + '" title="' + document.title + '" allow="clipboard-write"></iframe>');
+    } else {
+      document.write('<div class="msg"><b>Falta configurar el portal.</b><br>Abre este archivo y pega la URL que termina en <code>/exec</code> en <code>PORTAL_URL</code>.</div>');
+    }
+  </script>
+</body>
+</html>

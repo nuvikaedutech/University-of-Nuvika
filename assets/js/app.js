@@ -1,0 +1,518 @@
+/**
+ * Nuvika University 2.0 · Interfaz
+ * Portada · panel del candidato · formación · examen · simulador · entregas ·
+ * certificado · verificación pública · panel del staff.
+ */
+(function () {
+  'use strict';
+
+  var C = NUCore, K = NUContent, API = NUApi;
+  var CFG = window.NU_CONFIG || {};
+  var qs = new URLSearchParams(location.search);
+  var app = document.getElementById('app');
+  var S = { token: '', vista: null, staff: null, examen: null, timer: null };
+
+  // ------------------------------------------------------------ utilidades
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** Texto de preguntas: se escapa todo y solo se permiten etiquetas <code>. */
+  function rich(s) { return esc(s).replace(/&lt;code&gt;/g, '<code>').replace(/&lt;\/code&gt;/g, '</code>'); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function fecha(ms, conHora) { if (!ms) return ''; var d = new Date(ms); var o = { day: '2-digit', month: 'short', year: 'numeric' }; if (conHora) { o.hour = '2-digit'; o.minute = '2-digit'; } return d.toLocaleDateString('es-CO', o); }
+  function toast(msg, err) { var t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, err ? 5200 : 3200); }
+  function loading(msg) { app.innerHTML = '<div class="loading"><div><div class="spinner"></div>' + esc(msg || 'Cargando…') + '</div></div>'; }
+  function fail(e) { console.error(e); toast(e && e.message ? e.message : 'Algo salió mal.', true); }
+  function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+  function base() { return location.origin + location.pathname; }
+  function copiar(txt) { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('Enlace copiado'); }, function () { prompt('Copia el enlace:', txt); }); }
+  var LETRAS = 'ABCDEFGH';
+  var SIT = {
+    aprobada: ['ok', 'Aprobada'], disponible: ['', 'Disponible'], en_revision: ['warn', 'En revisión'],
+    bloqueada: ['grey', 'Bloqueada'], espera: ['warn', 'En espera'], agotada: ['bad', 'Sin intentos']
+  };
+
+  function topbar(extra) {
+    return (API.DEMO ? '<div class="demo-banner"><b>Modo demostración.</b> Los datos se guardan solo en este navegador y los exámenes usan preguntas de muestra. <button class="btn sm ghost" data-act="demo-reset">Reiniciar demo</button></div>' : '') +
+      '<header class="topbar"><div class="wrap"><a class="brand" href="' + esc(base()) + '"><img src="assets/img/logo.png" alt="Nuvika"><span class="uni">University</span></a><div class="sp"></div>' + (extra || '') + '</div></header>';
+  }
+  function footer() {
+    return '<footer class="foot no-print"><div class="wrap row-sb"><span>Nuvika University · De jugadores a creadores</span><span>Soporte: <a href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Telegram</a></span></div></footer>';
+  }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-act]'); if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'demo-reset') { if (confirm('¿Borrar el progreso de la demostración?')) API.llamar('demoReiniciar').then(function () { location.href = base(); }); }
+    if (act === 'go') go(b.getAttribute('data-h'));
+    if (act === 'copy') copiar(b.getAttribute('data-v'));
+    if (act === 'print') window.print();
+  });
+
+  // ============================================================ PORTADA
+  function portada() {
+    document.title = 'Nuvika University · Certificación de tutores y asesores';
+    var demo = API.DEMO ? '<div class="cta"><a class="btn primary" href="?t=demo-tutor">Probar como tutor</a><a class="btn ghost" href="?t=demo-ventas">Probar como asesor de ventas</a><a class="btn ghost" href="?e=demo-staff">Panel del entrenador</a></div>'
+      : '<div class="cta"><a class="btn primary" href="https://nuvikaedutech.github.io/contratation/" target="_blank" rel="noopener">Postularme como tutor</a><a class="btn ghost" href="https://nuvikaedutech.github.io/contratation/ventas/" target="_blank" rel="noopener">Postularme a ventas</a></div><p class="small" style="color:#c7c9f3;margin-top:14px">¿Ya te invitaron? Entra con el enlace personal que te enviamos.</p>';
+    var tut = C.ruta('tutor'), ven = C.ruta('ventas');
+    function lista(r) { return '<ol>' + r.etapas.map(function (e) { return '<li><b>' + esc(e.nombre) + '</b> <span class="muted small">· mínimo ' + e.minimo + '</span></li>'; }).join('') + '</ol>'; }
+    app.innerHTML = topbar('<a class="btn sm ghost" href="#verificar" data-act="go" data-h="#verificar">Verificar certificado</a>') +
+      '<section class="hero"><div class="wrap grid-hero"><div><span class="kicker">Nuvika University 2.0</span><h1>Solo enseña con Nuvika quien <em>demuestra</em> que vale la pena.</h1><p class="lead">Formación, exámenes al azar con tiempo, simuladores de clase y de venta, video demo y prueba en vivo. Cada etapa se aprueba por separado y la protección infantil no admite error. Al final, un certificado verificable.</p>' + demo +
+      '<div class="stats"><div><b>12</b><span>etapas evaluadas</span></div><div><b>150+</b><span>preguntas en banco privado</span></div><div><b>6</b><span>simuladores ramificados</span></div><div><b>80/100</b><span>mínimo por etapa</span></div></div></div>' +
+      '<div class="hero-card"><div class="small" style="color:#a5f3fc;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Ruta del tutor</div>' +
+      tut.etapas.map(function (e, i) { return '<div class="row"><div class="n">' + (i + 1) + '</div><div><b>' + esc(e.nombre) + '</b><span>' + esc(e.desc.split('.')[0]) + '.</span></div></div>'; }).join('') + '</div></div></section>' +
+      '<section class="block"><div class="wrap"><div class="eyebrow">Dos rutas, un estándar</div><h2 class="big">Certificamos personas, no asistencias.</h2><div class="grid g2 mt">' +
+      '<div class="card track"><span class="chip tag">' + tut.etapas.length + ' etapas</span><div class="feature"><div class="ic">🎓</div></div><h3>' + esc(tut.nombre) + '</h3><p class="muted">' + esc(tut.promesa) + '</p><div class="pill-list">' + Object.keys(C.CURSOS).map(function (k) { return '<span class="chip grey">' + esc(C.CURSOS[k].nombre) + '</span>'; }).join('') + '</div>' + lista(tut) + '</div>' +
+      '<div class="card track"><span class="chip tag">' + ven.etapas.length + ' etapas</span><div class="feature"><div class="ic">🤝</div></div><h3>' + esc(ven.nombre) + '</h3><p class="muted">' + esc(ven.promesa) + '</p><div class="pill-list"><span class="chip grey">Método VACI</span><span class="chip grey">Conversación en 6 pasos</span><span class="chip grey">Lo que nunca decimos</span></div>' + lista(ven) + '</div></div></div></section>' +
+      '<section class="block" style="padding-top:0"><div class="wrap"><div class="eyebrow">Por qué este certificado sí significa algo</div><h2 class="big">Diseñado para que no se pueda pasar «de suerte».</h2><div class="grid g3 mt">' +
+      feat('🔐', 'Respuestas en el servidor', 'El navegador nunca recibe la clave. Cada intento arma preguntas y opciones al azar desde un banco privado.') +
+      feat('⏱️', 'Tiempo y supervisión', 'Examen con cronómetro, intento que se retoma si recargas, registro de salidas de la pestaña y de envíos sospechosamente rápidos.') +
+      feat('🛡️', 'Línea roja', 'Protección infantil, datos de menores y veracidad con las familias: un solo error en esas preguntas reprueba la etapa.') +
+      feat('🧪', 'Simuladores ramificados', 'Sofía se frustra, Mateo se adelanta, Lucas se desconecta; un papá teme a Roblox. Se califica cada decisión, no la memoria.') +
+      feat('🎥', 'Evidencia humana', 'Video demo y prueba en vivo calificados con las rúbricas oficiales de Nuvika por entrenadores y coordinación.') +
+      feat('✅', 'Certificado verificable', 'Código único, Índice Nuvika y nivel. Cualquier familia o colegio puede verificarlo; si se revoca, deja de ser válido.') +
+      '</div><div class="vs mt2"><div class="a"><h3>Antes</h3><ul><li>Hojas sueltas y checklist manual</li><li>Un examen fijo que circula entre candidatos</li><li>Sin práctica de situaciones difíciles</li><li>Sin forma de verificar a un tutor</li></ul></div><div class="b"><h3>Nuvika University 2.0</h3><ul><li>Ruta guiada con etapas que se desbloquean</li><li>Bancos al azar, tiempo y banderas de integridad</li><li>Simuladores de clase y de venta</li><li>Certificado con código, nivel y verificación pública</li></ul></div></div></div></section>' + footer();
+  }
+  function feat(ic, t, d) { return '<div class="card feature"><div class="ic">' + ic + '</div><h3>' + t + '</h3><p class="muted mb0">' + d + '</p></div>'; }
+
+  // ============================================================ VERIFICACIÓN PÚBLICA
+  function verificar(id) {
+    document.title = 'Verificar certificado · Nuvika University';
+    app.innerHTML = topbar() + '<div class="wrap"><div class="verify card"><div class="eyebrow">Verificación pública</div><h2>Verificar un certificado Nuvika</h2><p class="muted">Escribe el código que aparece en el certificado (por ejemplo, NUV-T-2026-ABC123).</p><form id="vf" class="copy"><input class="in" id="vid" placeholder="NUV-T-2026-…" value="' + esc(id || '') + '"><button class="btn primary">Verificar</button></form><div id="vres" class="mt"></div></div></div>' + footer();
+    $('#vf').addEventListener('submit', function (e) { e.preventDefault(); var v = $('#vid').value.trim(); if (v) { history.replaceState(null, '', '?v=' + encodeURIComponent(v)); buscar(v); } });
+    if (id) buscar(id);
+    function buscar(v) {
+      $('#vres').innerHTML = '<div class="spinner"></div>';
+      API.llamar('verificar', { cert: v }).then(function (r) {
+        if (!r.cert) { $('#vres').innerHTML = '<div class="notice bad"><b>No encontramos ese código.</b> Revisa que esté bien escrito.</div>'; return; }
+        var c = r.cert;
+        $('#vres').innerHTML = '<div class="notice ' + (r.valido ? 'ok' : 'bad') + '"><div class="big">' + (r.valido ? '✅' : '⛔') + '</div><h3>' + (r.valido ? 'Certificado válido' : 'Certificado revocado') + '</h3><p class="mb0"><b>' + esc(c.nombre) + '</b> · ' + esc(c.rutaNombre) + (c.cursoNombre ? ' · ' + esc(c.cursoNombre) : '') + '<br>Nivel: <b>' + esc(c.nivel) + '</b> · Índice Nuvika: <b>' + c.indice + '/100</b> · Emitido el ' + esc(c.fecha) + '</p></div>' + (r.valido ? '<p class="mt"><a class="btn ghost" href="?c=' + encodeURIComponent(c.id) + '">Ver certificado</a></p>' : '');
+      }).catch(fail);
+    }
+  }
+
+  // ============================================================ CANDIDATO
+  function candidato() {
+    S.token = qs.get('t');
+    loading('Cargando tu ruta…');
+    API.llamar('me', { token: S.token }).then(function (v) { S.vista = v; window.addEventListener('hashchange', route); route(); }).catch(function (e) {
+      app.innerHTML = topbar() + '<div class="wrap"><div class="verify card"><div class="big">🔒</div><h2>No pudimos abrir tu ruta</h2><p class="muted">' + esc(e.message) + '</p><a class="btn ghost" href="' + esc(base()) + '">Ir al inicio</a></div></div>';
+    });
+  }
+
+  function refrescar() { return API.llamar('me', { token: S.token }).then(function (v) { S.vista = v; return v; }); }
+
+  function route() {
+    detenerTimer();
+    if (!S.vista) return;
+    var h = location.hash.replace(/^#/, '').split('/');
+    window.scrollTo(0, 0);
+    if (h[0] === 'formacion') return vFormacion();
+    if (h[0] === 'modulo') return vModulo(h[1]);
+    if (h[0] === 'examen') return vExamenIntro(h[1]);
+    if (h[0] === 'sims') return vSims();
+    if (h[0] === 'sim') return vSim(h[1]);
+    if (h[0] === 'entrega') return vEntrega(h[1]);
+    if (h[0] === 'vivo') return vVivo(h[1]);
+    if (h[0] === 'cert') return vCertPropio();
+    vPanel();
+  }
+
+  function head(v) {
+    var p = v.persona, pr = v.progreso;
+    return '<div class="dash-head"><div class="wrap row"><div class="ring" style="--v:' + pr.pct + '"><div><div><b>' + pr.pct + '%</b><span>de la ruta</span></div></div></div><div><div class="chip" style="background:rgba(255,255,255,.12);color:#a5f3fc">' + esc(p.rutaNombre) + (p.cursoNombre ? ' · ' + esc(p.cursoNombre) : '') + '</div><h1>Hola, ' + esc(p.nombre.split(' ')[0]) + '</h1><div class="sub">' + (v.cert ? 'Completaste tu certificación. ¡Te damos la bienvenida al equipo!' : 'Cada etapa se aprueba por separado. Avanza a tu ritmo, pero con todo.') + '</div></div><div class="kpis"><div class="kpi"><b>' + pr.aprobadas + '/' + pr.total + '</b><span>etapas aprobadas</span></div><div class="kpi"><b>' + (v.indice || '—') + '</b><span>Índice Nuvika</span></div></div></div></div>';
+  }
+
+  function vPanel() {
+    var v = S.vista; document.title = 'Mi ruta · Nuvika University';
+    var actualIdx = -1; v.etapas.some(function (e, i) { if (e.situacion !== 'aprobada') { actualIdx = i; return true; } return false; });
+    var etapas = v.etapas.map(function (e, i) {
+      var sit = SIT[e.situacion] || ['', e.situacion];
+      var meta = [];
+      if (e.puntaje != null && e.situacion === 'aprobada') meta.push('<span class="chip ok">' + e.puntaje + '/100</span>');
+      if (e.situacion !== 'aprobada' && e.puntajeUltimo != null) meta.push('<span class="chip bad">Último intento: ' + e.puntajeUltimo + '</span>');
+      if (e.tipo === 'examen') meta.push('<span class="chip grey">' + e.preguntas + ' preguntas · ' + e.minutos + ' min</span>');
+      meta.push('<span class="chip grey">Mínimo ' + e.minimo + '</span>');
+      if ((e.tipo === 'examen' || e.tipo === 'entrega' || e.tipo === 'vivo') && e.intentos) meta.push('<span class="chip grey">Intentos: ' + e.intentos + '/' + v.config.INTENTOS_MAX + '</span>');
+      if (e.situacion === 'espera') meta.push('<span class="chip warn">Disponible: ' + fecha(e.disponibleEn, true) + '</span>');
+      if (e.debiles && e.debiles.length && e.situacion !== 'aprobada') meta.push('<span class="chip warn">Repasa: ' + esc(e.debiles.join(', ')) + '</span>');
+      return '<div class="stage ' + e.situacion + (i === actualIdx ? ' actual' : '') + '"><div class="num">' + (e.situacion === 'aprobada' ? '✓' : i + 1) + '</div><div><h3>' + esc(e.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span></h3><p>' + esc(e.desc) + '</p>' + (e.comentario && e.situacion !== 'aprobada' ? '<p class="mt small"><b>Comentario del evaluador:</b> ' + esc(e.comentario) + '</p>' : '') + '<div class="meta">' + meta.join('') + '</div></div><div class="act">' + accion(e) + '</div></div>';
+    }).join('');
+    var certBanner = v.cert ? '<div class="card" style="background:var(--grad);color:#fff;border:0;margin-bottom:16px"><div class="row-sb"><div><div class="small" style="opacity:.85;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Certificado ' + esc(v.cert.nivel) + '</div><h2 style="margin:4px 0">¡Lo lograste! Índice Nuvika ' + v.cert.indice + '/100</h2><div class="small" style="opacity:.9">Código ' + esc(v.cert.id) + '</div></div><button class="btn" style="background:#fff;color:var(--ink)" data-act="go" data-h="#cert">Ver mi certificado</button></div></div>' : '';
+    app.innerHTML = topbar('<span class="chip grey">' + esc(v.persona.id) + '</span>') + head(v) +
+      '<div class="wrap dash-body"><div class="layout"><div>' + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side"><div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
+      '<div class="card"><h3>¿Necesitas ayuda?</h3><p class="muted small">Escríbele a tu entrenador o al soporte de la academia.</p><a class="btn ghost sm" href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Soporte en Telegram</a></div>' +
+      (API.DEMO && !v.cert ? '<div class="card"><h3>Atajo de demostración</h3><p class="muted small">Aprueba la etapa actual con 86 para ver las siguientes pantallas. No existe en la versión real.</p><button class="btn sm dark" id="demoAv">Aprobar etapa actual</button></div>' : '') +
+      '</aside></div></div>' + footer();
+    var d = $('#demoAv'); if (d) d.onclick = function () { API.llamar('demoAvanzar', { token: S.token }).then(refrescar).then(vPanel).catch(fail); };
+  }
+
+  function accion(e) {
+    if (e.situacion === 'aprobada' || e.situacion === 'bloqueada' || e.situacion === 'agotada' || e.situacion === 'espera') {
+      if (e.situacion === 'aprobada' && e.tipo === 'modulos') return '<button class="btn sm ghost" data-act="go" data-h="#formacion">Repasar</button>';
+      return '';
+    }
+    if (e.situacion === 'en_revision') return '<button class="btn sm ghost" data-act="go" data-h="#entrega/' + e.id + '">Ver mi entrega</button>';
+    var map = { modulos: ['#formacion', 'Continuar formación'], examen: ['#examen/' + e.id, 'Presentar examen'], simulador: ['#sims', 'Abrir simulador'], entrega: ['#entrega/' + e.id, 'Enviar entrega'], vivo: ['#vivo/' + e.id, 'Ver instrucciones'] };
+    var m = map[e.tipo]; return '<button class="btn primary" data-act="go" data-h="' + m[0] + '">' + m[1] + ' →</button>';
+  }
+
+  function volver(txt, h) { return '<button class="back" data-act="go" data-h="' + (h || '#') + '">← ' + esc(txt || 'Volver a mi ruta') + '</button>'; }
+
+  // ------------------------------------------------------------ formación
+  function vFormacion() {
+    var v = S.vista; var et = v.etapas[0];
+    var hechos = v.modulos.filter(function (m) { return m.aprobado; }).length;
+    app.innerHTML = topbar() + '<div class="wrap">' + volver() + '<div class="row-sb"><div><div class="eyebrow">Etapa 1</div><h2>' + esc(et.nombre) + '</h2><p class="muted">Lee cada módulo y aprueba su mini quiz con ' + et.minimo + ' o más. Los marcados como línea roja son la base de los exámenes.</p></div><span class="chip ' + (hechos === v.modulos.length ? 'ok' : '') + '">' + hechos + '/' + v.modulos.length + ' módulos</span></div><div class="mods mt">' +
+      v.modulos.map(function (m) {
+        return '<button class="mod" data-act="go" data-h="#modulo/' + m.id + '"><div class="ic">' + m.icono + '</div><h3>' + esc(m.titulo) + '</h3><p class="muted small mb0">' + esc(m.resumen) + '</p><div class="foot"><span class="chip grey">' + m.minutos + ' min</span>' + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + (m.aprobado ? '<span class="chip ok">✓ ' + m.puntaje + '</span>' : m.intentos ? '<span class="chip warn">' + m.puntaje + ' · repetir</span>' : '<span class="chip">Pendiente</span>') + '</div></button>';
+      }).join('') + '</div></div>' + footer();
+  }
+
+  function vModulo(id) {
+    var m = K.modulo(id); if (!m) return go('#formacion');
+    var est = S.vista.modulos.filter(function (x) { return x.id === id; })[0] || {};
+    var resp = {};
+    app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver('Volver a la formación', '#formacion') + '<div class="card"><div class="row-sb"><div><div class="eyebrow">' + m.minutos + ' minutos de lectura</div><h2>' + m.icono + ' ' + esc(m.titulo) + '</h2></div>' + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + '</div><p class="muted">' + esc(m.resumen) + '</p>' +
+      m.secciones.map(function (s) { return '<div class="sec"><h3>' + esc(s.t) + '</h3>' + s.html + '</div>'; }).join('') + '</div>' +
+      '<div class="card mt"><div class="row-sb"><h2 class="mb0">Mini quiz</h2>' + (est.aprobado ? '<span class="chip ok">Aprobado con ' + est.puntaje + '</span>' : '') + '</div><p class="muted">Necesitas 80 o más. Puedes repetirlo.</p><div id="quiz">' +
+      m.quiz.map(function (q, i) { return '<div class="q" data-i="' + i + '"><div class="stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, k) { return '<button class="opt" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="exp small muted hidden"></div></div>'; }).join('') +
+      '</div><div class="row-sb mt"><span id="qmsg" class="muted small"></span><button class="btn primary" id="qsend">Calificar</button></div></div></div></div>' + footer();
+    $$('#quiz .q').forEach(function (qe) {
+      $$('.opt', qe).forEach(function (b) { b.onclick = function () { $$('.opt', qe).forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); resp[qe.getAttribute('data-i')] = Number(b.getAttribute('data-k')); }; });
+    });
+    $('#qsend').onclick = function () {
+      if (Object.keys(resp).length < m.quiz.length) { $('#qmsg').textContent = 'Responde todas las preguntas.'; return; }
+      this.disabled = true;
+      API.llamar('modulo', { token: S.token, modulo: id, respuestas: resp }).then(function (r) {
+        S.vista = r.vista;
+        $$('#quiz .q').forEach(function (qe, i) {
+          var q = m.quiz[i]; var el = resp[i];
+          $$('.opt', qe).forEach(function (b, k) { b.disabled = true; if (k === el) b.classList.add(k === q.c ? 'right' : 'wrong'); });
+          if (el !== q.c && q.e) { var ex = $('.exp', qe); ex.textContent = 'Pista: ' + q.e; ex.classList.remove('hidden'); }
+          if (el !== q.c && !q.e) { var ex2 = $('.exp', qe); ex2.textContent = 'Vuelve a leer la sección relacionada.'; ex2.classList.remove('hidden'); }
+        });
+        if (r.ya) { toast('Tu formación ya estaba aprobada.'); }
+        else if (r.aprobado) toast('¡Aprobado con ' + r.puntaje + '!' + (r.completo ? ' Completaste la formación.' : ''));
+        else toast('Obtuviste ' + r.puntaje + '. Repasa y vuelve a intentarlo.', true);
+        $('#qsend').disabled = false; $('#qsend').textContent = r.completo ? 'Ir a mi ruta' : 'Volver a la formación';
+        $('#qsend').onclick = function () { go(r.completo ? '#' : '#formacion'); };
+        if (!r.aprobado) { var again = document.createElement('button'); again.className = 'btn ghost'; again.textContent = 'Reintentar'; again.onclick = function () { vModulo(id); }; $('#qsend').parentNode.insertBefore(again, $('#qsend')); }
+      }).catch(function (e) { fail(e); $('#qsend').disabled = false; });
+    };
+  }
+
+  // ------------------------------------------------------------ examen
+  function vExamenIntro(id) {
+    var e = S.vista.etapas.filter(function (x) { return x.id === id; })[0]; if (!e) return go('#');
+    var ok = e.situacion === 'disponible';
+    app.innerHTML = topbar() + '<div class="wrap"><div class="exam">' + volver() + '<div class="card"><div class="eyebrow">Examen de certificación</div><h2>' + esc(e.nombre) + '</h2><p class="muted">' + esc(e.desc) + '</p><div class="grid g3 mt"><div class="kpi"><b>' + e.preguntas + '</b><span>preguntas al azar</span></div><div class="kpi"><b>' + e.minutos + ' min</b><span>tiempo límite</span></div><div class="kpi"><b>' + e.minimo + '/100</b><span>para aprobar</span></div></div>' +
+      '<div class="notice warn mt"><b>Antes de empezar</b><ul class="small" style="margin:6px 0 0;padding-left:18px"><li>El cronómetro corre en el servidor: si cierras o recargas, retomas el mismo intento con el tiempo que quede.</li><li>Las preguntas con punto rojo son de <b>línea roja</b>: si fallas una, la etapa no se aprueba aunque tengas buen puntaje.</li><li>Salir de esta pestaña queda registrado y lo ve tu entrenador.</li><li>Al terminar verás tu puntaje y los temas a repasar (no las respuestas).</li><li>Intentos usados: ' + e.intentos + ' de ' + S.vista.config.INTENTOS_MAX + '.</li></ul></div>' +
+      (ok ? '<label class="f" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="acepto"> Respondo solo, sin ayuda de otra persona ni de herramientas externas.</label><div class="row-sb mt"><span></span><button class="btn primary" id="go" disabled>Comenzar examen</button></div>' : '<div class="notice bad mt">' + esc((SIT[e.situacion] || [0, e.situacion])[1]) + (e.disponibleEn ? ' · disponible ' + fecha(e.disponibleEn, true) : '') + '</div>') +
+      '</div></div></div>' + footer();
+    if (!ok) return;
+    $('#acepto').onchange = function () { $('#go').disabled = !this.checked; };
+    $('#go').onclick = function () {
+      this.disabled = true;
+      API.llamar('iniciarExamen', { token: S.token, etapa: id }).then(vExamen).catch(function (err) { fail(err); refrescar().then(route); });
+    };
+  }
+
+  function detenerTimer() { if (S.timer) { clearInterval(S.timer); S.timer = null; } document.removeEventListener('visibilitychange', onVis); window.onbeforeunload = null; }
+  function onVis() { if (document.hidden && S.examen) { S.examen.salidas++; S.examen.dirty = true; var w = $('#integ'); if (w) { w.classList.remove('hidden'); w.textContent = 'Saliste de la pestaña del examen ' + S.examen.salidas + ' ' + (S.examen.salidas === 1 ? 'vez' : 'veces') + '. Queda registrado.'; } } }
+
+  function vExamen(it) {
+    var desfase = Date.now() - it.ahora; // reloj del servidor vs. local
+    S.examen = { it: it, resp: {}, i: 0, salidas: 0, dirty: false, limite: it.limite + desfase, enviando: false };
+    if (it.retomado) toast('Retomaste tu intento en curso.');
+    app.innerHTML = topbar() + '<div class="wrap"><div class="exam noselect"><div class="exam-bar"><div><div class="small muted">' + esc(it.nombre) + '</div><div class="timer" id="tm">--:--</div></div><div class="bar"><i id="pb" style="width:0"></i></div><span class="small muted" id="cnt">0/' + it.preguntas.length + '</span><button class="btn primary sm" id="send">Enviar</button></div><div id="integ" class="integrity hidden"></div><div id="qbox"></div><div class="row-sb"><button class="btn ghost" id="prev">← Anterior</button><button class="btn ghost" id="next">Siguiente →</button></div><div class="navq" id="nav"></div></div></div>';
+    document.addEventListener('visibilitychange', onVis);
+    window.onbeforeunload = function () { return 'Tu examen sigue en curso.'; };
+    document.addEventListener('copy', bloquear); document.addEventListener('contextmenu', bloquear);
+    pintarPregunta(); pintarNav();
+    $('#prev').onclick = function () { if (S.examen.i > 0) { S.examen.i--; pintarPregunta(); pintarNav(); } };
+    $('#next').onclick = function () { if (S.examen.i < it.preguntas.length - 1) { S.examen.i++; pintarPregunta(); pintarNav(); } };
+    $('#send').onclick = function () {
+      var faltan = it.preguntas.length - Object.keys(S.examen.resp).length;
+      if (!confirm(faltan ? 'Te faltan ' + faltan + ' preguntas sin responder. ¿Enviar de todas formas?' : '¿Enviar el examen? No podrás cambiar tus respuestas.')) return;
+      enviarExamen(false);
+    };
+    var ultimoGuardado = Date.now();
+    S.timer = setInterval(function () {
+      var resta = Math.max(0, S.examen.limite - Date.now());
+      var m = Math.floor(resta / 60000), s = Math.floor(resta % 60000 / 1000);
+      var tm = $('#tm'); if (tm) { tm.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; tm.classList.toggle('low', resta < 120000); }
+      if (resta <= 0) { enviarExamen(true); return; }
+      if (S.examen.dirty && Date.now() - ultimoGuardado > 20000) { ultimoGuardado = Date.now(); S.examen.dirty = false; API.llamar('guardarRespuestas', { token: S.token, intento: it.intento, respuestas: S.examen.resp, salidas: S.examen.salidas }).catch(function () { }); }
+    }, 500);
+  }
+  function bloquear(e) { if (S.examen) e.preventDefault(); }
+
+  function pintarPregunta() {
+    var ex = S.examen, it = ex.it, q = it.preguntas[ex.i];
+    $('#qbox').innerHTML = '<div class="q"><div class="row-sb"><span class="chip grey">Pregunta ' + (ex.i + 1) + ' de ' + it.preguntas.length + '</span>' + (q.critica ? '<span class="chip bad">Línea roja</span>' : '') + '</div><div class="stem mt">' + rich(q.q) + '</div>' + (q.code ? '<pre class="code">' + esc(q.code) + '</pre>' : '') +
+      q.o.map(function (o, k) { return '<button class="opt' + (ex.resp[q.id] === k ? ' sel' : '') + '" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + rich(o) + '</span></button>'; }).join('') + '</div>';
+    $$('#qbox .opt').forEach(function (b) {
+      b.onclick = function () {
+        ex.resp[q.id] = Number(b.getAttribute('data-k')); ex.dirty = true;
+        $$('#qbox .opt').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel');
+        pintarNav();
+        setTimeout(function () { if (ex.i < it.preguntas.length - 1 && S.examen === ex) { ex.i++; pintarPregunta(); pintarNav(); } }, 260);
+      };
+    });
+    $('#prev').disabled = ex.i === 0; $('#next').disabled = ex.i === it.preguntas.length - 1;
+  }
+  function pintarNav() {
+    var ex = S.examen, it = ex.it, n = Object.keys(ex.resp).length;
+    $('#nav').innerHTML = it.preguntas.map(function (q, i) { return '<button class="' + (ex.resp[q.id] !== undefined ? 'done ' : '') + (i === ex.i ? 'cur ' : '') + (q.critica ? 'crit' : '') + '" data-i="' + i + '">' + (i + 1) + '</button>'; }).join('');
+    $$('#nav button').forEach(function (b) { b.onclick = function () { ex.i = Number(b.getAttribute('data-i')); pintarPregunta(); pintarNav(); }; });
+    $('#pb').style.width = Math.round(n * 100 / it.preguntas.length) + '%'; $('#cnt').textContent = n + '/' + it.preguntas.length;
+  }
+
+  function enviarExamen(auto) {
+    var ex = S.examen; if (!ex || ex.enviando) return; ex.enviando = true;
+    detenerTimer(); document.removeEventListener('copy', bloquear); document.removeEventListener('contextmenu', bloquear);
+    if (auto) toast('Se acabó el tiempo. Enviamos tus respuestas.');
+    loading('Calificando…');
+    API.llamar('enviarExamen', { token: S.token, intento: ex.it.intento, respuestas: ex.resp, salidas: ex.salidas }).then(function (r) {
+      S.examen = null; S.vista = r.vista;
+      var secs = Object.keys(r.porSeccion).map(function (s) { var x = r.porSeccion[s]; var p = Math.round(x.ok * 100 / x.n); return '<div class="r"><span>' + esc(s) + '</span><div class="bar"><i style="width:' + p + '%"></i></div><b>' + p + '%</b></div>'; }).join('');
+      var motivo = r.aprobada ? '' : r.criticasFalladas ? 'Fallaste ' + r.criticasFalladas + ' pregunta(s) de línea roja.' : r.banderas.indexOf('fuera_de_tiempo') >= 0 ? 'El envío llegó fuera de tiempo.' : 'Necesitabas ' + r.minimo + '.';
+      app.innerHTML = topbar() + '<div class="wrap"><div class="exam"><div class="card result ' + (r.aprobada ? '' : 'fail') + ' mt2"><div class="eyebrow">' + (r.aprobada ? 'Etapa aprobada' : 'Etapa no aprobada') + '</div><div class="score">' + r.puntaje + '</div><p class="muted">' + r.correctas + ' de ' + r.total + ' correctas. ' + esc(motivo) + '</p>' + (r.banderas.length ? '<p class="flag">Registro de integridad: ' + esc(r.banderas.join(' · ')) + '</p>' : '') + '<div class="secbars">' + secs + '</div>' + (!r.aprobada && r.debiles.length ? '<div class="notice warn mt">Repasa: <b>' + esc(r.debiles.join(', ')) + '</b>. Podrás volver a intentarlo después del tiempo de espera.</div>' : '') + '<div class="mt2"><button class="btn primary" data-act="go" data-h="#">Volver a mi ruta</button></div></div></div></div>' + footer();
+      history.replaceState(null, '', '#resultado');
+    }).catch(function (e) { fail(e); refrescar().then(function () { go('#'); }); });
+  }
+
+  // ------------------------------------------------------------ simuladores
+  function etapaSim() { return S.vista.etapas.filter(function (e) { return e.tipo === 'simulador'; })[0]; }
+  function vSims() {
+    var e = etapaSim(); var v = S.vista;
+    app.innerHTML = topbar() + '<div class="wrap">' + volver() + '<div class="eyebrow">Simulador</div><h2>' + esc(e.nombre) + '</h2><p class="muted">' + esc(e.desc) + ' Para aprobar necesitas un promedio de ' + e.minimo + ' y al menos 60 en cada caso. Cuenta tu mejor resultado de cada caso (máximo ' + v.config.INTENTOS_MAX + ' intentos por caso).</p>' +
+      (e.situacion === 'bloqueada' ? '<div class="notice warn">Primero aprueba las etapas anteriores.</div>' : '') +
+      '<div class="grid g3 mt">' + e.sims.map(function (id) {
+        var s = K.sims[id], st = v.sims[id] || {}; var quedan = v.config.INTENTOS_MAX - (st.intentos || 0);
+        return '<div class="card"><div class="persona"><div class="av">' + s.avatar + '</div><div><h3 class="mb0">' + esc(s.titulo) + '</h3><span class="muted small">' + esc(s.persona) + '</span></div></div><p class="muted small">' + esc(s.contexto) + '</p><div class="row-sb">' + (st.mejor != null ? '<span class="chip ' + (st.mejor >= 60 ? 'ok' : 'bad') + '">Mejor: ' + st.mejor + '</span>' : '<span class="chip">Sin intentar</span>') + '<span class="small muted">' + quedan + ' intento(s)</span></div>' +
+          (e.situacion === 'disponible' && quedan > 0 ? '<button class="btn primary sm mt" data-act="go" data-h="#sim/' + id + '">' + (st.intentos ? 'Repetir' : 'Empezar') + '</button>' : '') + '</div>';
+      }).join('') + '</div></div>' + footer();
+  }
+
+  function vSim(id) {
+    var s = K.sims[id]; if (!s) return go('#sims');
+    var camino = [], nodo = s.inicio;
+    app.innerHTML = topbar() + '<div class="wrap"><div class="sim">' + volver('Volver a los casos', '#sims') + '<div class="persona"><div class="av">' + s.avatar + '</div><div><h2 class="mb0">' + esc(s.titulo) + '</h2><span class="muted">' + esc(s.persona) + ' · ' + esc(s.contexto) + '</span></div></div><div class="chat" id="chat"></div><div class="choices" id="ch"></div></div></div>' + footer();
+    function burbuja(de, txt, cls) { var d = document.createElement('div'); d.className = 'msg ' + (cls || ''); d.innerHTML = (de ? '<div class="who">' + esc(de) + '</div>' : '') + esc(txt); $('#chat').appendChild(d); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    function paso() {
+      var n = s.nodos[nodo];
+      if (n.fin) { burbuja('', n.texto, 'narr'); $('#ch').innerHTML = '<div class="row-sb"><span class="muted small">Conversación terminada.</span><button class="btn primary" id="fin">Ver resultado</button></div>'; $('#fin').onclick = enviar; return; }
+      burbuja(n.de === 'Narrador' ? '' : n.de, n.texto, n.de === 'Narrador' ? 'narr' : '');
+      var orden = C.shuffle(n.opciones.map(function (_, i) { return i; }), Math.random);
+      $('#ch').innerHTML = '<div class="small muted">¿Qué haces?</div>' + orden.map(function (i) { return '<button class="opt" data-i="' + i + '"><span class="l">→</span><span>' + esc(n.opciones[i].t) + '</span></button>'; }).join('');
+      $$('#ch .opt').forEach(function (b) { b.onclick = function () { var i = Number(b.getAttribute('data-i')); camino.push(i); burbuja('Tú', n.opciones[i].t, 'me'); nodo = n.opciones[i].ir; $('#ch').innerHTML = ''; setTimeout(paso, 450); }; });
+    }
+    function enviar() {
+      this.disabled = true;
+      API.llamar('enviarSimulador', { token: S.token, sim: id, camino: camino }).then(function (r) {
+        S.vista = r.vista;
+        var comp = Object.keys(r.competencias).map(function (k) { var c = r.competencias[k]; var p = c.m ? Math.round(c.p * 100 / c.m) : 0; return '<div class="r"><span>' + esc(K.competencias[k] || k) + '</span><div class="bar"><i style="width:' + p + '%"></i></div><b>' + p + '%</b></div>'; }).join('');
+        var pasos = r.pasos.map(function (p, i) { var n = s.nodos[p.nodo]; return '<div class="q"><div class="small muted">Decisión ' + (i + 1) + '</div><div class="stem" style="font-weight:600">' + esc(n.opciones[p.opcion].t) + '</div><div class="row-sb"><span class="small">' + esc(p.fb) + '</span><span class="chip ' + (p.p === p.mejor ? 'ok' : p.p >= 5 ? 'warn' : 'bad') + '">' + p.p + '/' + p.mejor + '</span></div></div>'; }).join('');
+        app.innerHTML = topbar() + '<div class="wrap"><div class="sim">' + volver('Volver a los casos', '#sims') + '<div class="card result ' + (r.puntaje >= 60 ? '' : 'fail') + '"><div class="eyebrow">' + esc(s.titulo) + '</div><div class="score">' + r.puntaje + '</div>' + (r.critico ? '<div class="notice bad mt"><b>Línea roja.</b> Una de tus decisiones pone en riesgo a un niño o a una familia. Este caso queda con un máximo de 40.</div>' : '') + '<div class="secbars">' + comp + '</div>' + (r.completo ? '<div class="notice ' + (r.aprobada ? 'ok' : 'warn') + ' mt">' + (r.aprobada ? '¡Etapa aprobada! Promedio ' + r.promedio + '.' : 'Promedio actual ' + r.promedio + (r.casoBajo ? '. Algún caso está por debajo de 60: repítelo.' : '.')) + '</div>' : '') + '</div><h3 class="mt2">Tus decisiones</h3>' + pasos + '<div class="mt"><button class="btn primary" data-act="go" data-h="' + (r.aprobada ? '#' : '#sims') + '">Continuar</button></div></div></div>' + footer();
+        history.replaceState(null, '', '#simres');
+      }).catch(function (e) { fail(e); });
+    }
+    paso();
+  }
+
+  // ------------------------------------------------------------ entregas y en vivo
+  function vEntrega(id) {
+    var e = S.vista.etapas.filter(function (x) { return x.id === id; })[0]; if (!e) return go('#');
+    var def = K.entregas[e.rubrica];
+    var puede = e.situacion === 'disponible';
+    app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver() + '<div class="card"><div class="eyebrow">Entrega</div><h2>' + esc(def.titulo) + '</h2>' + def.consigna +
+      (e.situacion === 'en_revision' ? '<div class="notice warn mt"><b>Tu entrega está en revisión.</b> El comité la califica con la rúbrica oficial y verás el resultado en tu ruta.</div>' : '') +
+      (e.comentario && e.situacion !== 'aprobada' ? '<div class="notice bad mt"><b>Resultado anterior: ' + (e.puntajeUltimo != null ? e.puntajeUltimo + '/100' : '') + '.</b> ' + esc(e.comentario) + '</div>' : '') +
+      rubricaPublica(e.rubrica) +
+      (puede ? '<form id="ef">' + def.campos.map(function (c) { return '<label class="f">' + esc(c.etiqueta) + '</label>' + (c.tipo === 'textarea' ? '<textarea class="in" name="' + c.id + '" required></textarea>' : '<input class="in" name="' + c.id + '" type="' + (c.tipo === 'url' ? 'url' : 'text') + '" required placeholder="' + (c.tipo === 'url' ? 'https://' : '') + '">'); }).join('') + '<div class="row-sb mt"><span class="muted small">Intento ' + (e.intentos + 1) + ' de ' + S.vista.config.INTENTOS_MAX + '</span><button class="btn primary">Enviar a revisión</button></div></form>' : '') +
+      '</div></div></div>' + footer();
+    var f = $('#ef'); if (!f) return;
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); var datos = {}; def.campos.forEach(function (c) { datos[c.id] = f.elements[c.id].value; });
+      f.querySelector('button').disabled = true;
+      API.llamar('entregar', { token: S.token, etapa: id, datos: datos }).then(function (r) { S.vista = r.vista; toast('¡Enviado! Te avisaremos cuando esté calificado.'); go('#'); }).catch(function (e) { fail(e); f.querySelector('button').disabled = false; });
+    };
+  }
+  function rubricaPublica(id) {
+    var r = C.RUBRICAS[id]; if (!r) return '';
+    return '<h3 class="mt2">' + esc(r.nombre) + '</h3><table class="tbl">' + r.criterios.map(function (c) { return '<tr><td><b>' + esc(c.nombre) + '</b>' + (c.ayuda ? '<div class="small muted">' + esc(c.ayuda) + '</div>' : '') + '</td><td style="width:70px;text-align:right"><b>' + c.max + '</b> pts</td></tr>'; }).join('') + '</table>';
+  }
+  function vVivo(id) {
+    var e = S.vista.etapas.filter(function (x) { return x.id === id; })[0]; if (!e) return go('#');
+    var def = K.entregas[e.rubrica];
+    app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver() + '<div class="card"><div class="eyebrow">Prueba en vivo</div><h2>' + esc(def.titulo) + '</h2>' + def.consigna +
+      (e.comentario && e.situacion !== 'aprobada' ? '<div class="notice bad mt"><b>Resultado anterior: ' + e.puntajeUltimo + '/100.</b> ' + esc(e.comentario) + '</div>' : '') +
+      '<div class="notice mt">Tu evaluador registra el resultado en la plataforma al terminar la sesión. Si apruebas, tu certificado se emite al instante.</div>' + rubricaPublica(e.rubrica) + '</div></div></div>' + footer();
+  }
+
+  // ------------------------------------------------------------ certificado
+  function htmlCert(c) {
+    var url = base() + '?v=' + encodeURIComponent(c.id);
+    return '<div class="cert">' + (c.estado !== 'vigente' ? '<div class="revoked">REVOCADO</div>' : '') + '<div class="top"><img src="assets/img/logo.png" alt="Nuvika"><div class="lbl">Nuvika University</div></div><div class="mid"><div class="t">Certifica que</div><div class="name">' + esc(c.nombre) + '</div><div class="t">aprobó todas las etapas de la ruta</div><div class="title">' + esc(c.rutaNombre) + (c.cursoNombre ? ' · ' + esc(c.cursoNombre) : '') + '</div><div class="desc">' + esc(c.etapas.map(function (e) { return e.nombre + ' (' + e.puntaje + ')'; }).join(' · ')) + '</div></div><div class="bot"><div><div class="sig"><b>Coordinación académica</b><br>Nuvika · De jugadores a creadores</div></div><div class="seal"><div><b>' + c.indice + '</b><span>Índice<br>Nuvika</span></div></div><div class="right"><div class="sig"><b>' + esc(c.nivel) + '</b><br>Emitido el ' + esc(c.fecha) + '<br>Código ' + esc(c.id) + '<br><span class="small">' + esc(url.replace(/^https?:\/\//, '')) + '</span></div></div></div></div>';
+  }
+  function vCertPropio() {
+    var c = S.vista.cert; if (!c) return go('#');
+    var url = base() + '?v=' + encodeURIComponent(c.id);
+    app.innerHTML = topbar() + '<div class="wrap">' + volver() + '<div class="row-sb no-print"><h2 class="mb0">Tu certificado</h2><div style="display:flex;gap:8px"><button class="btn ghost" data-act="copy" data-v="' + esc(url) + '">Copiar enlace de verificación</button><button class="btn primary" data-act="print">Descargar PDF</button></div></div><div class="cert-wrap">' + htmlCert(c) + '</div></div>' + footer();
+  }
+  function certPublico(id) {
+    loading('Buscando certificado…');
+    API.llamar('verificar', { cert: id }).then(function (r) {
+      if (!r.cert) return verificar(id);
+      document.title = 'Certificado ' + r.cert.id + ' · Nuvika University';
+      app.innerHTML = topbar('<button class="btn sm primary" data-act="print">Descargar PDF</button>') + '<div class="wrap"><div class="cert-wrap">' + htmlCert(r.cert) + '</div></div>' + footer();
+    }).catch(fail);
+  }
+
+  // ============================================================ STAFF
+  var F = { ruta: 'todas', filtro: 'pendientes', q: '' };
+  function staffInit() {
+    S.token = qs.get('e');
+    loading('Cargando panel…');
+    cargarStaff().catch(function (e) { app.innerHTML = topbar() + '<div class="wrap"><div class="verify card"><div class="big">🔒</div><h2>Panel no disponible</h2><p class="muted">' + esc(e.message) + '</p></div></div>'; });
+  }
+  function cargarStaff() { return API.llamar('staffResumen', { token: S.token }).then(function (d) { S.staff = d; vStaff(); }); }
+
+  function vStaff() {
+    var d = S.staff; document.title = 'Panel del entrenador · Nuvika University';
+    var lista = d.candidatos;
+    var k = { total: lista.length, cert: lista.filter(function (x) { return x.certId; }).length, pend: d.pendientes.length, band: lista.filter(function (x) { return x.banderas.length; }).length };
+    function embudo(rid) {
+      var r = d.rutas[rid]; var de = lista.filter(function (x) { return x.ruta === rid; });
+      var max = Math.max(1, de.length);
+      var filas = r.etapas.map(function (et, i) { var n = de.filter(function (x) { return x.progreso.aprobadas > i; }).length; return '<div class="f-row"><span>' + esc(et.nombre) + '</span><div class="f-bar"><i style="width:' + Math.round(n * 100 / max) + '%"></i></div><b>' + n + '</b></div>'; }).join('');
+      return '<div class="card"><div class="row-sb"><h3 class="mb0">' + esc(r.corto) + '</h3><span class="chip grey">' + de.length + ' en ruta</span></div><p class="small muted">Personas que aprobaron cada etapa</p><div class="funnel">' + filas + '</div></div>';
+    }
+    app.innerHTML = topbar('<span class="chip">' + esc(d.staff.nombre) + '</span><button class="btn sm primary" id="inv">+ Invitar candidato</button>') +
+      '<div class="wrap"><div class="row-sb mt2"><div><div class="eyebrow">Panel del entrenador</div><h2 class="mb0">Certificación Nuvika</h2></div><button class="btn sm ghost" id="rel">Actualizar</button></div>' +
+      '<div class="grid g4 mt"><div class="card kpi"><b>' + k.total + '</b><span>candidatos en ruta</span></div><div class="card kpi"><b>' + k.pend + '</b><span>esperan tu revisión o sesión</span></div><div class="card kpi"><b>' + k.cert + '</b><span>certificados emitidos</span></div><div class="card kpi"><b>' + k.band + '</b><span>con banderas de integridad</span></div></div>' +
+      '<div class="grid g2 mt">' + embudo('tutor') + embudo('ventas') + '</div>' +
+      '<div class="toolbar mt2"><div class="seg" id="sf">' + [['pendientes', 'Por revisar'], ['activos', 'En ruta'], ['certificados', 'Certificados'], ['todos', 'Todos']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (F.filtro === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div class="seg" id="sr">' + [['todas', 'Ambas rutas'], ['tutor', 'Tutores'], ['ventas', 'Ventas']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (F.ruta === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><input class="in" id="sq" placeholder="Buscar por nombre o correo" value="' + esc(F.q) + '"></div><div id="tbl"></div></div>' + footer();
+    $('#inv').onclick = modalInvitar; $('#rel').onclick = function () { cargarStaff().catch(fail); };
+    $$('#sf button').forEach(function (b) { b.onclick = function () { F.filtro = b.getAttribute('data-v'); vStaff(); }; });
+    $$('#sr button').forEach(function (b) { b.onclick = function () { F.ruta = b.getAttribute('data-v'); vStaff(); }; });
+    $('#sq').oninput = function () { F.q = this.value; tabla(); };
+    tabla();
+  }
+
+  function tabla() {
+    var d = S.staff, q = F.q.toLowerCase();
+    var rows = d.candidatos.filter(function (x) {
+      if (F.ruta !== 'todas' && x.ruta !== F.ruta) return false;
+      if (F.filtro === 'pendientes' && d.pendientes.indexOf(x.id) < 0) return false;
+      if (F.filtro === 'activos' && (x.certId || !x.activo)) return false;
+      if (F.filtro === 'certificados' && !x.certId) return false;
+      return !q || (x.nombre + ' ' + x.email).toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return b.progreso.aprobadas - a.progreso.aprobadas || b.creado - a.creado; });
+    if (!rows.length) { $('#tbl').innerHTML = '<div class="card empty">' + (F.filtro === 'pendientes' ? '🎉 No hay nada pendiente por revisar.' : 'No hay candidatos con este filtro.') + '</div>'; return; }
+    $('#tbl').innerHTML = '<table class="list"><thead><tr><th>Candidato</th><th>Ruta</th><th>Progreso</th><th>Etapa actual</th><th>Índice</th><th></th></tr></thead><tbody>' + rows.map(function (x) {
+      var sit = x.actual ? SIT[x.actual.situacion] : null;
+      return '<tr class="click" data-id="' + esc(x.id) + '"><td><b>' + esc(x.nombre) + '</b>' + (x.activo ? '' : ' <span class="chip grey">inactivo</span>') + '<div class="small muted">' + esc(x.email || x.fuente || x.id) + '</div></td><td>' + (x.ruta === 'tutor' ? 'Tutor' + (x.curso ? ' · ' + esc(d.cursos[x.curso] ? d.cursos[x.curso].nombre : x.curso) : '') : 'Ventas') + '</td><td><span class="minibar"><i style="width:' + x.progreso.pct + '%"></i></span>' + x.progreso.aprobadas + '/' + x.progreso.total + '</td><td>' + (x.certId ? '<span class="chip ok">Certificado</span>' : x.actual ? esc(x.actual.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span>' : '') + (x.banderas.length ? '<div class="flag">⚑ ' + esc(x.banderas.slice(0, 2).join(' · ')) + '</div>' : '') + '</td><td><b>' + (x.indice || '—') + '</b></td><td style="text-align:right">›</td></tr>';
+    }).join('') + '</tbody></table>';
+    $$('#tbl tr.click').forEach(function (tr) { tr.onclick = function () { abrirPersona(tr.getAttribute('data-id')); }; });
+  }
+
+  function cerrarDrawer() { $$('.drawer, .drawer-bg, .modal').forEach(function (x) { x.remove(); }); }
+
+  function abrirPersona(id) {
+    cerrarDrawer();
+    var bg = document.createElement('div'); bg.className = 'drawer-bg'; bg.onclick = cerrarDrawer; document.body.appendChild(bg);
+    var dr = document.createElement('div'); dr.className = 'drawer'; dr.innerHTML = '<div class="loading"><div class="spinner"></div></div>'; document.body.appendChild(dr);
+    API.llamar('staffPersona', { token: S.token, id: id }).then(function (v) { pintarPersona(dr, v); }).catch(function (e) { fail(e); cerrarDrawer(); });
+  }
+
+  function pintarPersona(dr, v) {
+    var p = v.persona, d = S.staff;
+    var etapas = v.etapas.map(function (e, i) {
+      var sit = SIT[e.situacion]; var st = v.estadoEtapas[e.id] || {};
+      var calificable = (e.tipo === 'entrega' && e.situacion === 'en_revision') || (e.tipo === 'vivo' && e.situacion === 'disponible');
+      var ent = st.entrega ? v.entregas.filter(function (x) { return x.id === st.entrega; })[0] : null;
+      var entHtml = '';
+      if (ent) entHtml = '<div class="notice mt small">' + Object.keys(ent.datos).map(function (k) { var val = ent.datos[k]; return '<div style="margin:4px 0"><b>' + esc(k) + ':</b> ' + (/^https:\/\//.test(val) ? '<a href="' + esc(val) + '" target="_blank" rel="noopener">' + esc(val) + '</a>' : esc(val)) + '</div>'; }).join('') + '<div class="muted">Enviado ' + fecha(ent.fecha, true) + '</div></div>';
+      return '<div class="stage ' + e.situacion + '" style="grid-template-columns:40px 1fr auto"><div class="num">' + (e.situacion === 'aprobada' ? '✓' : i + 1) + '</div><div><h3>' + esc(e.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span></h3><div class="meta">' + (e.puntaje != null ? '<span class="chip ok">' + e.puntaje + '</span>' : '') + (st.puntajeUltimo != null && e.situacion !== 'aprobada' ? '<span class="chip bad">Último ' + st.puntajeUltimo + '</span>' : '') + '<span class="chip grey">Intentos ' + (e.intentos || 0) + '</span>' + (st.banderas && st.banderas.length ? '<span class="flag">⚑ ' + esc(st.banderas.join(' · ')) + '</span>' : '') + (st.evaluador ? '<span class="chip grey">Evaluó ' + esc(st.evaluador) + '</span>' : '') + '</div>' + (st.comentario ? '<p class="small mt">' + esc(st.comentario) + '</p>' : '') + entHtml + '</div><div style="display:flex;flex-direction:column;gap:6px">' + (calificable ? '<button class="btn primary sm" data-cal="' + e.id + '">Calificar</button>' : '') + (e.intentos && e.situacion !== 'aprobada' ? '<button class="btn ghost sm" data-reset="' + e.id + '">Reiniciar intentos</button>' : '') + '</div></div>';
+    }).join('');
+    var ints = v.intentos.length ? '<table class="tbl">' + v.intentos.sort(function (a, b) { return b.inicio - a.inicio; }).map(function (i) { return '<tr><td>' + esc(i.etapa) + '</td><td>' + fecha(i.inicio, true) + '</td><td>' + (i.enviado ? '<b>' + i.puntaje + '</b> ' + (i.aprobado ? '✓' : '✗') : '<span class="chip warn">en curso</span>') + '</td><td>' + (i.duracion ? Math.round(i.duracion / 60) + ' min' : '') + '</td><td class="flag">' + esc((i.banderas || []).join(' · ')) + '</td></tr>'; }).join('') + '</table>' : '<p class="muted small">Sin exámenes todavía.</p>';
+    var sims = Object.keys(v.sims).length ? Object.keys(v.sims).map(function (k) { var s = v.sims[k]; return '<span class="chip ' + (s.critico ? 'bad' : s.mejor >= 60 ? 'ok' : 'warn') + '">' + esc(K.sims[k] ? K.sims[k].titulo : k) + ': ' + s.mejor + ' (' + s.intentos + ' int.)' + (s.critico ? ' · línea roja' : '') + '</span>'; }).join(' ') : '<span class="muted small">Sin simulaciones.</span>';
+    dr.innerHTML = '<div class="dh"><div style="flex:1"><h2 class="mb0">' + esc(p.nombre) + '</h2><div class="small muted">' + esc(p.id) + ' · ' + esc(p.rutaNombre) + (p.cursoNombre ? ' · ' + esc(p.cursoNombre) : '') + (p.email ? ' · ' + esc(p.email) : '') + '</div></div><button class="btn ghost sm" id="dx">Cerrar</button></div><div class="db">' +
+      '<div class="grid g3"><div class="card kpi"><b>' + v.progreso.aprobadas + '/' + v.progreso.total + '</b><span>etapas</span></div><div class="card kpi"><b>' + (v.indice || '—') + '</b><span>Índice Nuvika</span></div><div class="card kpi"><b>' + (v.cert ? esc(v.cert.nivel) : '—') + '</b><span>' + (v.cert ? (v.cert.estado === 'vigente' ? esc(v.cert.id) : 'REVOCADO') : 'certificado') + '</span></div></div>' +
+      '<div class="card mt"><h3>Enlace personal</h3><div class="copy"><input class="in" readonly value="' + esc(p.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(p.link) + '">Copiar</button></div><p class="small muted mt mb0">Fuente: ' + esc(p.fuente || '—') + (p.telefono ? ' · Tel: ' + esc(p.telefono) : '') + (p.pais ? ' · ' + esc(p.pais) : '') + '</p></div>' +
+      '<h3 class="mt2">Etapas</h3><div class="timeline">' + etapas + '</div>' +
+      '<h3 class="mt2">Simuladores</h3><div class="pill-list">' + sims + '</div>' +
+      '<h3 class="mt2">Exámenes e integridad</h3>' + ints +
+      '<h3 class="mt2">Notas internas</h3><textarea class="in" id="nt">' + esc(p.notas) + '</textarea><div class="row-sb mt"><div style="display:flex;gap:8px;flex-wrap:wrap">' + (v.cert ? (v.cert.estado === 'vigente' ? '<button class="btn danger sm" data-aj="revocar">Revocar certificado</button>' : '<button class="btn ghost sm" data-aj="restituir">Restituir certificado</button>') + '<a class="btn ghost sm" target="_blank" href="?c=' + encodeURIComponent(v.cert.id) + '">Ver certificado</a>' : '') + (p.activo ? '<button class="btn ghost sm" data-aj="desactivar">Desactivar enlace</button>' : '<button class="btn ghost sm" data-aj="activar">Activar enlace</button>') + '</div><button class="btn dark sm" id="snt">Guardar notas</button></div></div>';
+    $('#dx', dr).onclick = cerrarDrawer;
+    $$('[data-cal]', dr).forEach(function (b) { b.onclick = function () { modalRubrica(p, b.getAttribute('data-cal'), v); }; });
+    $$('[data-reset]', dr).forEach(function (b) { b.onclick = function () { if (confirm('¿Reiniciar los intentos de esta etapa?')) ajustar(p.id, { accion: 'reiniciar_intentos', etapa: b.getAttribute('data-reset') }); }; });
+    $$('[data-aj]', dr).forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-aj'); if (a === 'revocar' && !confirm('¿Revocar el certificado? La verificación pública lo mostrará como revocado.')) return; ajustar(p.id, { accion: a }); }; });
+    $('#snt', dr).onclick = function () { ajustar(p.id, { accion: 'notas', notas: $('#nt', dr).value }, true); };
+  }
+
+  function ajustar(id, q, silencio) {
+    q.token = S.token; q.id = id;
+    API.llamar('staffAjustar', q).then(function () { toast(silencio ? 'Notas guardadas' : 'Listo'); return cargarStaff(); }).then(function () { abrirPersona(id); }).catch(fail);
+  }
+
+  function modalRubrica(p, etapaId, v) {
+    var et = C.etapa(p.ruta, etapaId); var rub = C.RUBRICAS[et.rubrica];
+    var m = document.createElement('div'); m.className = 'modal'; m.style.width = 'min(640px,94vw)'; m.style.maxHeight = '90vh'; m.style.overflow = 'auto';
+    m.innerHTML = '<h2>' + esc(rub.nombre) + '</h2><p class="muted small">' + esc(p.nombre) + ' · mínimo para aprobar: ' + et.minimo + '/100</p>' + rub.criterios.map(function (c) { return '<div class="rub"><div><b>' + esc(c.nombre) + '</b>' + (c.ayuda ? '<small>' + esc(c.ayuda) + '</small>' : '') + '</div><input class="in" type="number" min="0" max="' + c.max + '" step="1" data-c="' + c.id + '" placeholder="0–' + c.max + '"></div>'; }).join('') +
+      '<div class="row-sb mt"><b>Total: <span id="rt">0</span>/100</b><span id="rr" class="chip grey">—</span></div><label class="f">Comentario para el candidato</label><textarea class="in" id="rc" placeholder="Fortalezas y qué mejorar"></textarea><div class="row-sb mt"><button class="btn ghost" id="rx">Cancelar</button><button class="btn primary" id="rs">Guardar calificación</button></div>';
+    document.body.appendChild(m);
+    function total() { var t = 0; $$('[data-c]', m).forEach(function (i) { t += Math.min(Number(i.max), Math.max(0, Number(i.value) || 0)); }); $('#rt', m).textContent = t; var ok = t >= et.minimo; $('#rr', m).className = 'chip ' + (ok ? 'ok' : 'bad'); $('#rr', m).textContent = ok ? 'Aprueba' : 'No aprueba'; }
+    $$('[data-c]', m).forEach(function (i) { i.oninput = total; });
+    $('#rx', m).onclick = function () { m.remove(); };
+    $('#rs', m).onclick = function () {
+      var val = {}; $$('[data-c]', m).forEach(function (i) { val[i.getAttribute('data-c')] = i.value; });
+      this.disabled = true;
+      API.llamar('staffCalificar', { token: S.token, id: p.id, etapa: etapaId, valores: val, comentario: $('#rc', m).value }).then(function (r) {
+        m.remove(); toast(r.cert ? '🎓 ¡Certificado emitido! ' + r.cert.id : (r.aprobada ? 'Etapa aprobada con ' : 'Registrado: ') + r.puntaje);
+        return cargarStaff().then(function () { abrirPersona(p.id); });
+      }).catch(function (e) { fail(e); $('#rs', m).disabled = false; });
+    };
+  }
+
+  function modalInvitar() {
+    cerrarDrawer();
+    var bg = document.createElement('div'); bg.className = 'drawer-bg'; document.body.appendChild(bg);
+    var m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<h2>Invitar candidato</h2><p class="muted small">Se crea su ruta y un enlace personal para enviarle.</p><form id="if"><label class="f">Nombre completo</label><input class="in" name="nombre" required><label class="f">Correo</label><input class="in" name="email" type="email"><label class="f">Ruta</label><select class="in" name="ruta"><option value="tutor">Tutor</option><option value="ventas">Ventas</option></select><div id="cw"><label class="f">Curso que dictará</label><select class="in" name="curso">' + Object.keys(C.CURSOS).map(function (k) { return '<option value="' + k + '">' + esc(C.CURSOS[k].nombre) + '</option>'; }).join('') + '</select></div><div class="row-sb mt"><button type="button" class="btn ghost" id="ix">Cancelar</button><button class="btn primary">Crear enlace</button></div></form><div id="ir"></div>';
+    document.body.appendChild(m);
+    var f = $('#if', m);
+    f.ruta.onchange = function () { $('#cw', m).classList.toggle('hidden', f.ruta.value !== 'tutor'); };
+    function cerrar() { m.remove(); bg.remove(); }
+    $('#ix', m).onclick = cerrar; bg.onclick = cerrar;
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); f.querySelector('.primary').disabled = true;
+      API.llamar('staffInvitar', { token: S.token, nombre: f.nombre.value, email: f.email.value, ruta: f.ruta.value, curso: f.curso.value }).then(function (r) {
+        f.classList.add('hidden');
+        $('#ir', m).innerHTML = '<div class="notice ok">Listo. Envíale este enlace:</div><div class="copy mt"><input class="in" readonly value="' + esc(r.link) + '"><button class="btn primary" data-act="copy" data-v="' + esc(r.link) + '">Copiar</button></div><div class="mt" style="text-align:right"><button class="btn ghost" id="ok2">Cerrar</button></div>';
+        $('#ok2', m).onclick = function () { cerrar(); cargarStaff().catch(fail); };
+      }).catch(function (e) { fail(e); f.querySelector('.primary').disabled = false; });
+    };
+  }
+
+  // ============================================================ arranque
+  function legacy() {
+    // Los enlaces del portal anterior (tokens hexadecimales de 32 caracteres) siguen funcionando.
+    var keys = ['t', 'e', 'r'];
+    for (var i = 0; i < keys.length; i++) { var v = qs.get(keys[i]); if (v && (keys[i] === 'r' || /^[0-9a-f]{32}$/.test(v))) { location.replace('legacy/' + location.search); return true; } }
+    return false;
+  }
+
+  if (legacy()) return;
+  if (qs.get('v')) verificar(qs.get('v'));
+  else if (qs.get('c')) certPublico(qs.get('c'));
+  else if (qs.get('t')) candidato();
+  else if (qs.get('e')) staffInit();
+  else {
+    portada();
+    window.addEventListener('hashchange', function () { if (location.hash === '#verificar') verificar(''); else portada(); });
+    if (location.hash === '#verificar') verificar('');
+  }
+})();
