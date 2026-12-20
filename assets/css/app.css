@@ -549,3 +549,27 @@ ul.hist li::before { content: ''; position: absolute; left: -6px; top: 10px; wid
 .kit-pdfbar span { margin-right: auto; }
 @media (max-width: 620px) { .kit-head img { width: 60px; height: 60px; } .kit-frame { height: calc(100vh - 120px); min-height: 480px; } }
 .recursos .rlink.kit small { color: var(--ink-3); font-weight: 500; }
+
+/* ================= Redes sociales (2.7) ================= */
+.redes { background: linear-gradient(160deg, #fff 55%, rgba(236,72,153,.06)); border-color: rgba(236,72,153,.22); }
+.redes.listo { border-color: rgba(5,150,105,.3); background: linear-gradient(160deg, #fff 55%, rgba(5,150,105,.06)); }
+.red-list { display: grid; gap: 8px; }
+.red { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.red:hover { transform: translateY(-1px); box-shadow: var(--sh); border-color: #c7d2fe; }
+.red-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+.red-ic svg { width: 20px; height: 20px; }
+.red-instagram .red-ic { background: radial-gradient(circle at 30% 110%, #fdcb52 0 22%, #fd5949 45%, #d6249f 65%, #285aeb 100%); }
+.red-tiktok .red-ic { background: #111; box-shadow: inset -2px 0 0 #fe2c55, inset 2px 0 0 #25f4ee; }
+.red-facebook .red-ic { background: #1877f2; } .red-linkedin .red-ic { background: #0a66c2; } .red-youtube .red-ic { background: #ff0000; }
+.red-web .red-ic { background: var(--grad); }
+.red-t { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; flex: 1; }
+.red-t small { color: var(--ink-3); font-size: 12px; }
+.red-cta { font-size: 12.5px; font-weight: 800; color: var(--p2); background: var(--info-bg); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.red.ok .red-cta { color: var(--ok); background: var(--ok-bg); }
+.red-bar { height: 6px; border-radius: 99px; background: #eef0fa; overflow: hidden; margin-bottom: 4px; }
+.red-bar i { display: block; height: 100%; background: linear-gradient(90deg, #d6249f, #4f46e5); border-radius: 99px; transition: width .4s; }
+.foot-r { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.foot-redes { display: inline-flex; gap: 6px; }
+.foot-red { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); background: #eef0fa; transition: background .15s, color .15s; }
+.foot-red:hover { background: var(--ink); color: #fff; }
+.foot-red svg { width: 16px; height: 16px; }

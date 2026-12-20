@@ -42,7 +42,7 @@
       '<header class="topbar"><div class="wrap"><a class="brand" href="' + esc(base()) + '"><img src="assets/img/logo.png" alt="Nuvika"><span class="uni">University</span></a><div class="sp"></div>' + (extra || '') + '</div></header>';
   }
   function footer() {
-    return '<footer class="foot no-print"><div class="wrap row-sb"><span>Nuvika University · De jugadores a creadores</span><span>Soporte: <a href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Telegram</a></span></div></footer>';
+    return '<footer class="foot no-print"><div class="wrap row-sb"><span>Nuvika University · De jugadores a creadores</span><span class="foot-r"><span class="foot-redes">' + redesFooter() + '</span><span>Soporte: <a href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Telegram</a></span></span></div></footer>';
   }
 
   document.addEventListener('click', function (ev) {
@@ -171,7 +171,7 @@
     }).join('');
     var certBanner = v.cert ? '<div class="card" style="background:var(--grad);color:#fff;border:0;margin-bottom:16px"><div class="row-sb"><div><div class="small" style="opacity:.85;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Certificado ' + esc(v.cert.nivel) + '</div><h2 style="margin:4px 0">¡Lo lograste! Índice Nuvika ' + v.cert.indice + '/100</h2><div class="small" style="opacity:.9">Código ' + esc(v.cert.id) + '</div></div><button class="btn" style="background:#fff;color:var(--ink)" data-act="go" data-h="#cert">Ver mi certificado</button></div></div>' : '';
     app.innerHTML = topbar('<span class="chip grey">' + esc(v.persona.id) + '</span>') + head(v) +
-      '<div class="wrap dash-body"><div class="layout"><div>' + guia(v, actualIdx) + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side">' + plazoPanel(v) + insigniasPanel(v) + equipoPanel(v, actualIdx) + recursosPanel(v) + '<div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
+      '<div class="wrap dash-body"><div class="layout"><div>' + guia(v, actualIdx) + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side">' + plazoPanel(v) + redesPanel(v) + insigniasPanel(v) + equipoPanel(v, actualIdx) + recursosPanel(v) + '<div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
       '<div class="card"><h3>¿Necesitas ayuda?</h3><p class="muted small">Escríbele a tu entrenador o al soporte de la academia.</p><a class="btn ghost sm" href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Soporte en Telegram</a></div>' +
       (API.DEMO && !v.cert ? '<div class="card"><h3>Atajo de demostración</h3><p class="muted small">Aprueba la etapa actual con 86 para ver las siguientes pantallas. No existe en la versión real.</p><button class="btn sm dark" id="demoAv">Aprobar etapa actual</button></div>' : '') +
       '</aside></div></div>' + footer();
@@ -229,6 +229,45 @@
         '<div class="semaforo-bar mt"><i style="width:' + pl.usado + '%"></i></div><p class="small mb0 mt"><b>' + esc(pl.texto) + '</b> · fecha límite ' + fecha(pl.limite) + '</p>') +
       (v.entrenador ? '<p class="small muted mb0 mt">Tu entrenador: <b>' + esc(v.entrenador) + '</b></p>' : '') +
       (cita ? '<div class="notice ok mt small"><b>Examen final:</b> ' + esc(hora(cita.inicio)) + '<br><a href="#vivo/' + esc(ef.etapa) + '" data-act="go" data-h="#vivo/' + esc(ef.etapa) + '">Ver mi cita</a></div>' : '') + '</div>';
+  }
+  // ------------------------------------------------------------ redes sociales (recomendado, no obligatorio)
+  var ICONO_RED = {
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 3c.6 2.8 2.6 4.6 5.5 4.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4A21 21 0 0 0 15.3 4c-2.4 0-4 1.4-4 4.1v2.4H8.7v3h2.6V21z" fill="currentColor"/></svg>',
+    linkedin: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="3.2" height="11" fill="currentColor"/><circle cx="5.6" cy="5.6" r="1.9" fill="currentColor"/><path d="M10 9h3v1.6c.6-1 1.8-1.9 3.6-1.9 3 0 3.6 2 3.6 4.6V20H17v-5.9c0-1.4-.1-2.9-1.9-2.9s-2.1 1.4-2.1 2.8V20H10z" fill="currentColor"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>',
+    web: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+  };
+  function redes() { return (CFG.REDES || []).filter(function (r) { return r && /^https:\/\//.test(r.url || ''); }); }
+  function redesVistas(pid) { try { return JSON.parse(localStorage.getItem('nu2_redes_' + pid) || '{}'); } catch (e) { return {}; } }
+  function redesPanel(v) {
+    var lista = redes(); if (!lista.length) return '';
+    var vistas = redesVistas(v.persona.id), n = lista.filter(function (r) { return vistas[r.tipo]; }).length, todas = n === lista.length;
+    var por = v.persona.ruta === 'ventas'
+      ? 'Muchas familias revisan nuestras redes antes de inscribirse. Conocerlas te da ejemplos reales para tus conversaciones.'
+      : 'Ahí publicamos los proyectos de los estudiantes, las novedades de los cursos y las convocatorias del equipo.';
+    return '<div class="card redes' + (todas ? ' listo' : '') + '" id="redesCard"><div class="row-sb"><h3 class="mb0">📣 Síguenos en redes</h3><span class="chip ' + (todas ? 'ok' : 'grey') + '">' + (todas ? '¡Gracias!' : 'Recomendado') + '</span></div>' +
+      '<p class="small muted mt">No es obligatorio, pero sí muy importante para nosotros. ' + por + '</p>' +
+      '<div class="red-list">' + lista.map(function (r) {
+        var ok = !!vistas[r.tipo];
+        return '<a class="red red-' + esc(r.tipo) + (ok ? ' ok' : '') + '" href="' + esc(r.url) + '" target="_blank" rel="noopener" data-red="' + esc(r.tipo) + '"><span class="red-ic">' + (ICONO_RED[r.tipo] || ICONO_RED.web) + '</span><span class="red-t"><b>' + esc(r.nombre) + '</b><small>' + esc(r.usuario || '') + '</small></span><span class="red-cta">' + (ok ? '✓ Visitado' : (r.tipo === 'web' ? 'Visitar' : 'Seguir')) + '</span></a>';
+      }).join('') + '</div>' +
+      (todas ? '<p class="small mb0 mt"><b>💜 ¡Ya eres parte de la comunidad Nuvika!</b> Comparte lo que te guste: también suma.</p>' : '<div class="red-bar mt"><i style="width:' + Math.round(n * 100 / lista.length) + '%"></i></div><p class="small muted mb0">' + n + ' de ' + lista.length + ' visitadas</p>') + '</div>';
+  }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[data-red]'); if (!a || !S.vista || !S.vista.persona) return;
+    var pid = S.vista.persona.id, vistas = redesVistas(pid);
+    vistas[a.getAttribute('data-red')] = Date.now();
+    try { localStorage.setItem('nu2_redes_' + pid, JSON.stringify(vistas)); } catch (e) { }
+    setTimeout(function () {
+      var card = document.getElementById('redesCard'); if (!card) return;
+      var tmp = document.createElement('div'); tmp.innerHTML = redesPanel(S.vista); card.parentNode.replaceChild(tmp.firstChild, card);
+      if (redes().every(function (r) { return redesVistas(pid)[r.tipo]; }) && window.NUFx) NUFx.confeti(120);
+    }, 400);
+  });
+  function redesFooter() {
+    return redes().map(function (r) { return '<a class="foot-red" href="' + esc(r.url) + '" target="_blank" rel="noopener" title="' + esc(r.nombre) + '" aria-label="' + esc(r.nombre) + '">' + (ICONO_RED[r.tipo] || ICONO_RED.web) + '</a>'; }).join('');
   }
   function recursosPanel(v) {
     var items = [];
