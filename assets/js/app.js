@@ -542,6 +542,15 @@
         '</div>' +
       '</div></div></div>';
   }
+  // El certificado es un lienzo fijo de 1123 x 794 px (A4 horizontal); en pantalla se escala al ancho disponible.
+  function escalarCerts() {
+    Array.prototype.forEach.call(document.querySelectorAll('.certbox'), function (b) {
+      if (b.closest('#print-root')) return;
+      var c = b.querySelector('.cert'); if (c && b.clientWidth) c.style.setProperty('--s', (b.clientWidth / 1123).toFixed(4));
+    });
+  }
+  window.addEventListener('resize', escalarCerts);
+  if (window.MutationObserver) new MutationObserver(function () { if (document.querySelector('.certbox')) escalarCerts(); }).observe(document.getElementById('app'), { childList: true });
   function imprimirCert() {
     var cert = document.querySelector('.certbox');
     if (!cert) return window.print();
