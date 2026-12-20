@@ -122,7 +122,7 @@ var NUApi = (function () {
   function motor() {
     if (engine) return engine;
     db = cargar(); if (!db) sembrar();
-    engine = NUEngine.crear({ core: NUCore, content: NUContent, banco: window.NUDemoBank, store: store, demo: true, urlBase: location.origin + location.pathname });
+    engine = NUEngine.crear({ core: NUCore, content: NUContent, banco: window.NUDemoBank, store: store, demo: true, kit: window.NUKit || null, urlBase: location.origin + location.pathname });
     return engine;
   }
 

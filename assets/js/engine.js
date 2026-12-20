@@ -81,7 +81,7 @@ var NUEngine = (function () {
         plazo: semaforoPublico(p, t),
         entrenador: nombreStaff(p.entrenador),
         examenFinal: examenFinal(p, t),
-        recursos: { kitVentas: p.ruta === 'ventas' && /^https:\/\//.test(conf.KIT_VENTAS_URL || '') ? conf.KIT_VENTAS_URL : '', guiaSlack: /^https:\/\//.test(conf.SLACK_GUIA_URL || '') ? conf.SLACK_GUIA_URL : '' }
+        recursos: { kitVentas: p.ruta === 'ventas' && /^https:\/\//.test(conf.KIT_VENTAS_URL || '') ? conf.KIT_VENTAS_URL : '', kitInterno: p.ruta === 'ventas' && !!(deps.kit && deps.kit.pagina), guiaSlack: /^https:\/\//.test(conf.SLACK_GUIA_URL || '') ? conf.SLACK_GUIA_URL : '' }
       };
     }
 
@@ -308,6 +308,24 @@ var NUEngine = (function () {
       var c = q.cert && S.cert(String(q.cert).trim().toUpperCase());
       if (!c) return { valido: false };
       return { valido: c.estado === 'vigente', cert: resumenCert(c) };
+    };
+
+    /**
+     * Kit de ventas privado (precios y comisiones). Vive solo en el servidor (Kit.gs);
+     * lo ven la ruta de ventas y el staff. pagina: inicio | minecraft | roblox (PDF en base64).
+     */
+    A.kitVentas = function (q) {
+      var p = q.token && S.personaPorToken(String(q.token));
+      if (!p || p.activo === false) throw E('Tu enlace no es válido o fue desactivado. Escríbele a tu entrenador.', 'auth');
+      if (p.rol !== 'staff' && !(p.rol === 'candidato' && p.ruta === 'ventas')) throw E('El kit de ventas es solo para la ruta de ventas.', 'auth');
+      var kit = deps.kit;
+      var enlace = /^https:\/\//.test(conf.KIT_VENTAS_URL || '') ? conf.KIT_VENTAS_URL : '';
+      if (!kit || typeof kit.pagina !== 'function') return { disponible: false, enlace: enlace };
+      var pag = String(q.pagina || 'inicio');
+      var r = kit.pagina(pag);
+      if (!r) throw E('Esa parte del kit no existe.');
+      if (!q.pagina || pag === 'inicio') S.bitacora({ tipo: 'kit', persona: p.id, detalle: 'abrió el kit de ventas' });
+      return { disponible: true, pagina: pag, tipo: r.tipo, contenido: r.contenido, version: kit.version || '' };
     };
 
     // ------------------------------------------------------------ acciones del staff
