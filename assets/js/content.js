@@ -526,11 +526,11 @@ var NUContent = (function () {
     },
     pretest: {
       titulo: 'Clase en vivo con tu entrenador',
-      consigna: '<p>Agenda tu sesión con tu entrenador (jueves y viernes de 8:00 a 17:00, hora Colombia). Dictarás 15 minutos: el entrenador será tu estudiante y compartirá su pantalla. Preparación: tu plan de clase de 15 minutos, la herramienta abierta y la cámara encendida.</p>'
+      consigna: '<p>Reserva tu sesión en esta misma página, en uno de los horarios que publica tu evaluador. Dictarás 15 minutos: el entrenador será tu estudiante y compartirá su pantalla. Preparación: tu plan de clase de 15 minutos, la herramienta abierta y la cámara encendida.</p>'
     },
     roleplay: {
       titulo: 'Roleplay en vivo',
-      consigna: '<p>Agenda una llamada de 10 minutos con coordinación, que actuará como madre o padre con una objeción real. Te evaluarán los 6 pasos, VACI, la veracidad y el cierre con fecha.</p>'
+      consigna: '<p>Reserva en esta misma página una llamada de 10 minutos con tu evaluador, que actuará como madre o padre con una objeción real. Te evaluarán los 6 pasos, VACI, la veracidad y el cierre con fecha.</p>'
     }
   };
 

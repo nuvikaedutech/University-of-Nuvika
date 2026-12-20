@@ -19,6 +19,12 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function fecha(ms, conHora) { if (!ms) return ''; var d = new Date(ms); var o = { day: '2-digit', month: 'short', year: 'numeric' }; if (conHora) { o.hour = '2-digit'; o.minute = '2-digit'; } return d.toLocaleDateString('es-CO', o); }
+  function luz(sem) { return sem ? '<span class="luz ' + sem.color + '" title="' + esc(sem.texto) + '"></span>' : ''; }
+  function diaInput(ms) { if (!ms) return ''; var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function finDeDia(v) { if (!v) return 0; var x = v.split('-'); return new Date(Number(x[0]), Number(x[1]) - 1, Number(x[2]), 23, 59, 0).getTime(); }
+  function nueve(v) { var x = v.split('-'); return new Date(Number(x[0]), Number(x[1]) - 1, Number(x[2]), 9, 0, 0).getTime(); }
+  function inicioDe(v) { return v ? new Date(v).getTime() : 0; }
+  function hora(ms) { return new Date(ms).toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
   function toast(msg, err) { var t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, err ? 5200 : 3200); }
   function loading(msg) { app.innerHTML = '<div class="loading"><div><div class="spinner"></div>' + esc(msg || 'Cargando…') + '</div></div>'; }
   function fail(e) { console.error(e); toast(e && e.message ? e.message : 'Algo salió mal.', true); }
@@ -58,7 +64,7 @@
     app.innerHTML = topbar('<a class="btn sm ghost" href="#verificar" data-act="go" data-h="#verificar">Verificar certificado</a>') +
       '<section class="hero"><div class="wrap grid-hero"><div><span class="kicker">Nuvika University 2.0</span><h1>Solo enseña con Nuvika quien <em>demuestra</em> que vale la pena.</h1><p class="lead">Formación, exámenes al azar con tiempo, simuladores de clase y de venta, video demo y prueba en vivo. Cada etapa se aprueba por separado y la protección infantil no admite error. Al final, un certificado verificable.</p>' + demo +
       '<div class="stats"><div><b data-count="' + (tut.etapas.length + ven.etapas.length) + '">' + (tut.etapas.length + ven.etapas.length) + '</b><span>etapas evaluadas</span></div><div><b data-count="200" data-suf="+">200+</b><span>preguntas en banco privado</span></div><div><b data-count="' + Object.keys(K.sims).length + '">' + Object.keys(K.sims).length + '</b><span>simuladores ramificados</span></div><div><b>80/100</b><span>mínimo por etapa</span></div></div></div>' +
-      '<div class="hero-side"><img class="masc-hero" src="assets/img/camaleon.png" alt="Mascota de Nuvika"><div class="hero-card tilt"><div class="small" style="color:#a5f3fc;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Ruta del tutor</div>' +
+      '<div class="hero-side"><div class="masc-hero" aria-hidden="true">' + NUMarca.ORDEN.map(function (k, i) { return '<img style="--i:' + i + '" src="' + NUMarca.pose(NUMarca.MASCOTAS[k], 1) + '" alt="">'; }).join('') + '</div><div class="hero-card tilt"><div class="small" style="color:#a5f3fc;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Ruta del tutor</div>' +
       tut.etapas.map(function (e, i) { return '<div class="row"><div class="n">' + (i + 1) + '</div><div><b>' + esc(e.nombre) + '</b><span>' + esc(e.desc.split('.')[0]) + '.</span></div></div>'; }).join('') + '</div></div></div>' + aurora() + '</section>' +
       marquee() +
       '<section class="block"><div class="wrap"><div class="eyebrow">Dos rutas, un estándar</div><h2 class="big">Certificamos personas, no asistencias.</h2><div class="grid g2 mt">' +
@@ -81,7 +87,10 @@
     return '<div class="marquee" aria-hidden="true"><div>' + fila + '<i>✦</i>' + fila + '<i>✦</i></div></div>';
   }
   function seccionMascotas() {
-    return '<section class="block mascots-block"><div class="wrap"><div class="mascots card tilt"><div class="mascots-img"><img class="float" src="assets/img/camaleon.png" alt="Camaleón de Nuvika"><img class="float d2" src="assets/img/lila.png" alt="Lila, la gata del curso de Python"></div><div><div class="eyebrow">Te acompañan en la ruta</div><h2 class="big">Nuestro camaleón y Lila te guían en cada etapa.</h2><p class="muted">El camaleón de Nuvika te dice qué sigue en tu ruta, y Lila, la gata del curso de Python, acompaña a quienes enseñan ese curso. Ellos celebran contigo cada etapa aprobada. El certificado, eso sí, te lo ganas tú.</p></div></div></div></section>';
+    var M = NUMarca.MASCOTAS;
+    return '<section class="block mascots-block"><div class="wrap"><div class="eyebrow">El equipo Nuvika</div><h2 class="big">Cuatro mascotas, cuatro mundos. Te acompañan en toda la ruta.</h2><p class="muted" style="max-width:62ch">Cada curso tiene su mascota. La tuya te dice qué sigue, celebra cada etapa aprobada y te da pistas. El certificado, eso sí, te lo ganas tú.</p><div class="crew mt">' +
+      NUMarca.ORDEN.map(function (k, i) { var m = M[k]; return '<div class="crew-card tilt" style="--mc:' + m.color + ';--mc2:' + m.color2 + ';--d:' + (i * 90) + 'ms"><div class="crew-img"><img class="float' + (i % 2 ? ' d2' : '') + '" src="' + NUMarca.pose(m, 1) + '" alt="' + esc(m.nombre) + '" loading="lazy"></div><div class="crew-tag">' + esc(m.cursoNombre) + '</div><h3>' + esc(m.nombre) + '</h3><div class="small muted">' + esc(m.especie) + '</div><p class="small mb0">«' + esc(m.frase) + '»</p></div>'; }).join('') +
+      '</div></div></section>';
   }
   function seccionRecursos() {
     return '<section class="block" style="padding-top:0"><div class="wrap"><div class="eyebrow">Kit de bienvenida</div><h2 class="big">Todo lo que necesitas para arrancar, en un solo lugar.</h2><div class="grid g3 mt">' +
@@ -139,7 +148,8 @@
 
   function head(v) {
     var p = v.persona, pr = v.progreso;
-    return '<div class="dash-head"><div class="wrap row"><div class="ring" style="--v:' + pr.pct + '"><div><div><b>' + pr.pct + '%</b><span>de la ruta</span></div></div></div><div><div class="chip" style="background:rgba(255,255,255,.12);color:#a5f3fc">' + esc(p.rutaNombre) + (p.cursoNombre ? ' · ' + esc(p.cursoNombre) : '') + '</div><h1>Hola, ' + esc(p.nombre.split(' ')[0]) + '</h1><div class="sub">' + (v.cert ? 'Completaste tu certificación. ¡Te damos la bienvenida al equipo!' : 'Cada etapa se aprueba por separado. Avanza a tu ritmo, pero con todo.') + '</div></div><div class="kpis"><div class="kpi"><b>' + pr.aprobadas + '/' + pr.total + '</b><span>etapas aprobadas</span></div><div class="kpi"><b>' + (v.indice || '—') + '</b><span>Índice Nuvika</span></div></div></div></div>';
+    var gm = mascota(v, 0);
+    return '<div class="dash-head">' + aurora() + '<img class="dash-masc" src="' + NUMarca.pose(gm, 2) + '" alt="" aria-hidden="true"><div class="wrap row"><div class="ring" style="--v:' + pr.pct + '"><div><div><b data-count="' + pr.pct + '" data-suf="%">' + pr.pct + '%</b><span>de la ruta</span></div></div></div><div><div class="chip" style="background:rgba(255,255,255,.12);color:#a5f3fc">' + esc(p.rutaNombre) + (p.cursoNombre ? ' · ' + esc(p.cursoNombre) : '') + '</div><h1>Hola, ' + esc(p.nombre.split(' ')[0]) + '</h1><div class="sub">' + (v.cert ? 'Completaste tu certificación. ¡Te damos la bienvenida al equipo!' : 'Cada etapa se aprueba por separado. Avanza a tu ritmo, pero con todo.') + '</div></div><div class="kpis"><div class="kpi"><b>' + pr.aprobadas + '/' + pr.total + '</b><span>etapas aprobadas</span></div><div class="kpi"><b>' + (v.indice || '—') + '</b><span>Índice Nuvika</span></div></div></div></div>';
   }
 
   function vPanel() {
@@ -155,22 +165,25 @@
       if ((e.tipo === 'examen' || e.tipo === 'entrega' || e.tipo === 'vivo') && e.intentos) meta.push('<span class="chip grey">Intentos: ' + e.intentos + '/' + v.config.INTENTOS_MAX + '</span>');
       if (e.situacion === 'espera') meta.push('<span class="chip warn">Disponible: ' + fecha(e.disponibleEn, true) + '</span>');
       if (e.debiles && e.debiles.length && e.situacion !== 'aprobada') meta.push('<span class="chip warn">Repasa: ' + esc(e.debiles.join(', ')) + '</span>');
-      return '<div class="stage ' + e.situacion + (i === actualIdx ? ' actual' : '') + '"><div class="num">' + (e.situacion === 'aprobada' ? '✓' : i + 1) + '</div><div><h3>' + esc(e.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span></h3><p>' + esc(e.desc) + '</p>' + (e.comentario && e.situacion !== 'aprobada' ? '<p class="mt small"><b>Comentario del evaluador:</b> ' + esc(e.comentario) + '</p>' : '') + '<div class="meta">' + meta.join('') + '</div></div><div class="act">' + accion(e) + '</div></div>';
+      var ic = { modulos: '📚', examen: '📝', simulador: '🧪', entrega: '🎥', vivo: '🎤' }[e.tipo] || (i + 1);
+      return '<div class="stage ' + e.situacion + (i === actualIdx ? ' actual' : '') + '"><div class="num"><span class="ic-e">' + (e.situacion === 'aprobada' ? '✓' : ic) + '</span><small>' + (i + 1) + '</small>' + (i === actualIdx ? NUMarca.avatar(mascota(v, i), { cls: 'mini', pose: i }) : '') + '</div><div><h3>' + esc(e.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span></h3><p>' + esc(e.desc) + '</p>' + (e.comentario && e.situacion !== 'aprobada' ? '<p class="mt small"><b>Comentario del evaluador:</b> ' + esc(e.comentario) + '</p>' : '') + '<div class="meta">' + meta.join('') + '</div></div><div class="act">' + accion(e) + '</div></div>';
     }).join('');
     var certBanner = v.cert ? '<div class="card" style="background:var(--grad);color:#fff;border:0;margin-bottom:16px"><div class="row-sb"><div><div class="small" style="opacity:.85;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Certificado ' + esc(v.cert.nivel) + '</div><h2 style="margin:4px 0">¡Lo lograste! Índice Nuvika ' + v.cert.indice + '/100</h2><div class="small" style="opacity:.9">Código ' + esc(v.cert.id) + '</div></div><button class="btn" style="background:#fff;color:var(--ink)" data-act="go" data-h="#cert">Ver mi certificado</button></div></div>' : '';
     app.innerHTML = topbar('<span class="chip grey">' + esc(v.persona.id) + '</span>') + head(v) +
-      '<div class="wrap dash-body"><div class="layout"><div>' + guia(v, actualIdx) + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side">' + recursosPanel(v) + '<div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
+      '<div class="wrap dash-body"><div class="layout"><div>' + guia(v, actualIdx) + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side">' + plazoPanel(v) + insigniasPanel(v) + equipoPanel(v, actualIdx) + recursosPanel(v) + '<div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
       '<div class="card"><h3>¿Necesitas ayuda?</h3><p class="muted small">Escríbele a tu entrenador o al soporte de la academia.</p><a class="btn ghost sm" href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Soporte en Telegram</a></div>' +
       (API.DEMO && !v.cert ? '<div class="card"><h3>Atajo de demostración</h3><p class="muted small">Aprueba la etapa actual con 86 para ver las siguientes pantallas. No existe en la versión real.</p><button class="btn sm dark" id="demoAv">Aprobar etapa actual</button></div>' : '') +
       '</aside></div></div>' + footer();
     var d = $('#demoAv'); if (d) d.onclick = function () { API.llamar('demoAvanzar', { token: S.token }).then(refrescar).then(vPanel).catch(fail); };
+    animarGuia(v, actualIdx);
+    $$('[data-mas]').forEach(function (b) { b.onclick = function () { var m = NUMarca.MASCOTAS[b.getAttribute('data-mas')]; $$('[data-mas]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#eqDato').innerHTML = '<b>' + esc(m.nombre) + ':</b> ' + esc(m.dato); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); }; });
     celebrar(v);
   }
 
-  // Mascota guía: el camaleón para todos; Lila acompaña la ruta de Python.
-  function mascota(v) { return v.persona.curso === 'python' ? { img: 'assets/img/lila.png', nombre: 'Lila' } : { img: 'assets/img/camaleon.png', nombre: 'Camaleón Nuvika' }; }
+  // Mascota guía: la del curso (Cuny, Mielita, Xochithl o Lila); en ventas se turnan por etapa.
+  function mascota(v, idx) { return NUMarca.guiaDe(v.persona, idx); }
   function guia(v, idx) {
-    var m = mascota(v), e = idx >= 0 ? v.etapas[idx] : null, txt;
+    var m = mascota(v, idx), e = idx >= 0 ? v.etapas[idx] : null, txt;
     if (v.cert) txt = '¡Certificado! Tu siguiente paso es activar tu cuenta de Slack: el equipo ya recibió el aviso y te llegará la invitación. Abre la guía de Slack para tenerlo listo.';
     else if (!e) txt = 'Todo en orden. Estamos emitiendo tu certificado.';
     else if (e.situacion === 'en_revision') txt = 'Tu entrega de «' + e.nombre + '» ya está con un entrenador. Te avisamos cuando tenga calificación.';
@@ -179,9 +192,42 @@
     else if (e.tipo === 'examen') txt = 'Sigue «' + e.nombre + '»: ' + e.preguntas + ' preguntas al azar en ' + e.minutos + ' minutos. Busca un lugar tranquilo y no salgas de la pestaña.';
     else if (e.tipo === 'entrega') txt = 'Sigue «' + e.nombre + '». Lee bien la consigna y revisa que tus enlaces se abran sin pedir permiso.';
     else if (e.tipo === 'simulador') txt = 'Toca practicar con casos reales. No hay respuesta mágica: piensa primero en el niño o en la familia.';
-    else if (e.tipo === 'vivo') txt = 'Llegaste a la prueba en vivo. Prepárala como una clase de verdad.';
+    else if (e.tipo === 'vivo') txt = v.examenFinal && v.examenFinal.reserva ? 'Tu examen final es el ' + hora(v.examenFinal.reserva.inicio) + '. Conéctate 5 minutos antes.' : 'Llegaste al examen final. Reserva un horario con tu evaluador y prepáralo como una clase de verdad.';
     else txt = 'Sigue «' + e.nombre + '». ¡Vas muy bien!';
-    return '<div class="guia"><img class="float" src="' + m.img + '" alt="' + esc(m.nombre) + '"><div class="bubble"><b>' + esc(m.nombre) + '</b><span>' + esc(txt) + '</span></div></div>';
+    return '<div class="guia" style="--mc:' + m.color + ';--mc2:' + m.color2 + '"><button class="guia-m" id="guiaM" title="Tócame para una pista"><img class="float" src="' + NUMarca.pose(m, Math.max(0, idx)) + '" alt="' + esc(m.nombre) + '"></button><div class="bubble"><b>' + esc(m.nombre) + ' <small>· ' + esc(m.especie) + ' de ' + esc(m.cursoNombre) + '</small></b><span id="guiaT" data-t="' + esc(txt) + '">' + esc(txt) + '</span></div></div>';
+  }
+  /** Escribe el mensaje de la mascota letra a letra; al tocarla da un dato de su mundo. */
+  function animarGuia(v, idx) {
+    var t = $('#guiaT'), b = $('#guiaM'); if (!t) return;
+    var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function escribir(txt) {
+      if (quieto) { t.textContent = txt; return; }
+      clearInterval(t._tm); t.textContent = ''; t.classList.add('typing'); var k = 0;
+      t._tm = setInterval(function () { k += 2; t.textContent = txt.slice(0, k); if (k >= txt.length) { clearInterval(t._tm); t.classList.remove('typing'); } }, 16);
+    }
+    escribir(t.getAttribute('data-t'));
+    var m = mascota(v, idx), n = 0;
+    if (b) b.onclick = function () {
+      n++; var img = $('img', b); img.src = NUMarca.pose(m, idx + n); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+      escribir(n % 2 ? m.dato : t.getAttribute('data-t'));
+    };
+  }
+  function equipoPanel(v, idx) {
+    var g = mascota(v, idx);
+    return '<div class="card equipo"><h3>Tu equipo Nuvika</h3><div class="equipo-row">' + NUMarca.ORDEN.map(function (k, i) { var m = NUMarca.MASCOTAS[k]; return '<button class="eq' + (m.id === g.id ? ' on' : '') + '" data-mas="' + k + '" style="--d:' + (i * 120) + 'ms">' + NUMarca.avatar(m, { pose: 1 }) + '<b>' + esc(m.nombre) + '</b><small>' + esc(m.cursoNombre) + '</small></button>'; }).join('') + '</div><p class="small muted mb0 mt" id="eqDato">' + esc(g.nombre) + ' es tu guía. Toca a cualquiera para conocerlo.</p></div>';
+  }
+  function insigniasPanel(v) {
+    var ic = { modulos: '📚', examen: '📝', simulador: '🧪', entrega: '🎥', vivo: '🎤' };
+    return '<div class="card insignias"><div class="row-sb"><h3 class="mb0">Insignias</h3><span class="chip">' + v.progreso.aprobadas + '/' + v.progreso.total + '</span></div><div class="ins-row mt">' + v.etapas.map(function (e) { var ok = e.situacion === 'aprobada'; return '<div class="ins' + (ok ? ' ok' : '') + '" title="' + esc(e.nombre) + (ok ? ' · aprobada con ' + e.puntaje : ' · por ganar') + '"><span>' + (ic[e.tipo] || '★') + '</span></div>'; }).join('') + (v.cert ? '<div class="ins ok cert" title="Certificado"><span>🏆</span></div>' : '<div class="ins" title="Certificado"><span>🏆</span></div>') + '</div></div>';
+  }
+  function plazoPanel(v) {
+    var pl = v.plazo; if (!pl) return '';
+    var ef = v.examenFinal, cita = ef && ef.reserva && ef.situacion !== 'aprobada';
+    return '<div class="card plazo ' + pl.color + '"><div class="row-sb"><h3 class="mb0">Tu plazo</h3>' + luz(pl) + '</div>' +
+      (pl.color === 'azul' ? '<p class="small muted mb0 mt">Completaste tu ruta a tiempo.</p>' :
+        '<div class="semaforo-bar mt"><i style="width:' + pl.usado + '%"></i></div><p class="small mb0 mt"><b>' + esc(pl.texto) + '</b> · fecha límite ' + fecha(pl.limite) + '</p>') +
+      (v.entrenador ? '<p class="small muted mb0 mt">Tu entrenador: <b>' + esc(v.entrenador) + '</b></p>' : '') +
+      (cita ? '<div class="notice ok mt small"><b>Examen final:</b> ' + esc(hora(cita.inicio)) + '<br><a href="#vivo/' + esc(ef.etapa) + '" data-act="go" data-h="#vivo/' + esc(ef.etapa) + '">Ver mi cita</a></div>' : '') + '</div>';
   }
   function recursosPanel(v) {
     var items = [];
@@ -209,7 +255,7 @@
       return '';
     }
     if (e.situacion === 'en_revision') return '<button class="btn sm ghost" data-act="go" data-h="#entrega/' + e.id + '">Ver mi entrega</button>';
-    var map = { modulos: ['#formacion', 'Continuar formación'], examen: ['#examen/' + e.id, 'Presentar examen'], simulador: ['#sims', 'Abrir simulador'], entrega: ['#entrega/' + e.id, 'Enviar entrega'], vivo: ['#vivo/' + e.id, 'Ver instrucciones'] };
+    var map = { modulos: ['#formacion', 'Continuar formación'], examen: ['#examen/' + e.id, 'Presentar examen'], simulador: ['#sims', 'Abrir simulador'], entrega: ['#entrega/' + e.id, 'Enviar entrega'], vivo: ['#vivo/' + e.id, S.vista.examenFinal && S.vista.examenFinal.reserva ? 'Ver mi cita' : 'Reservar examen final'] };
     var m = map[e.tipo]; return '<button class="btn primary" data-act="go" data-h="' + m[0] + '">' + m[1] + ' →</button>';
   }
 
@@ -221,19 +267,49 @@
     var hechos = v.modulos.filter(function (m) { return m.aprobado; }).length;
     app.innerHTML = topbar() + '<div class="wrap">' + volver() + '<div class="row-sb"><div><div class="eyebrow">Etapa 1</div><h2>' + esc(et.nombre) + '</h2><p class="muted">Lee cada módulo y aprueba su mini quiz con ' + et.minimo + ' o más. Los marcados como línea roja son la base de los exámenes.</p></div><span class="chip ' + (hechos === v.modulos.length ? 'ok' : '') + '">' + hechos + '/' + v.modulos.length + ' módulos</span></div><div class="mods mt">' +
       v.modulos.map(function (m) {
-        return '<button class="mod" data-act="go" data-h="#modulo/' + m.id + '"><div class="ic">' + m.icono + '</div><h3>' + esc(m.titulo) + '</h3><p class="muted small mb0">' + esc(m.resumen) + '</p><div class="foot"><span class="chip grey">' + m.minutos + ' min</span>' + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + (m.aprobado ? '<span class="chip ok">✓ ' + m.puntaje + '</span>' : m.intentos ? '<span class="chip warn">' + m.puntaje + ' · repetir</span>' : '<span class="chip">Pendiente</span>') + '</div></button>';
+        var mm = K.modulo(m.id), mas = mm && mm.curso ? NUMarca.porCurso(mm.curso) : null, vid = NUMarca.videoDe(m.id);
+        return '<button class="mod" data-act="go" data-h="#modulo/' + m.id + '">' + (mas ? NUMarca.avatar(mas, { cls: 'peek', pose: 1 }) : '') + '<div class="ic">' + m.icono + '</div><h3>' + esc(m.titulo) + '</h3><p class="muted small mb0">' + esc(m.resumen) + '</p><div class="foot"><span class="chip grey">' + m.minutos + ' min</span>' + (vid ? '<span class="chip vid">▶ Video</span>' : '') + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + (m.aprobado ? '<span class="chip ok">✓ ' + m.puntaje + '</span>' : m.intentos ? '<span class="chip warn">' + m.puntaje + ' · repetir</span>' : '<span class="chip">Pendiente</span>') + '</div></button>';
       }).join('') + '</div></div>' + footer();
   }
 
+  /** Video real de YouTube con preguntas de autoevaluación (no cuentan para la nota). */
+  function videoHtml(id) {
+    var vd = NUMarca.videoDe(id); if (!vd) return '';
+    var url = 'https://www.youtube.com/watch?v=' + vd.id + (vd.inicio ? '&t=' + vd.inicio + 's' : '');
+    return '<div class="card mt video-card"><div class="row-sb"><div><div class="eyebrow">Video de apoyo · ' + vd.minutos + ' min</div><h2 class="mb0">▶ ' + esc(vd.titulo) + '</h2><div class="small muted">' + esc(vd.canal) + '</div></div><a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">Abrir en YouTube ↗</a></div>' +
+      '<button class="yt mt" data-yt="' + esc(vd.id) + '" data-ini="' + (vd.inicio || 0) + '" style="background-image:url(https://i.ytimg.com/vi/' + esc(vd.id) + '/hqdefault.jpg)" aria-label="Reproducir video"><span class="yt-play">▶</span></button>' +
+      '<div class="notice mt small"><b>Mientras lo ves:</b> ' + vd.observa + '</div>' +
+      '<h3 class="mt2">Preguntas del video</h3><p class="small muted">Autoevaluación: te dicen al instante si vas bien y no cuentan para la nota del módulo.</p>' +
+      vd.preguntas.map(function (q, i) { return '<div class="q vq" data-c="' + q.c + '"><div class="stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, k) { return '<button class="opt" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="exp small hidden">' + esc(q.e) + '</div></div>'; }).join('') + '</div>';
+  }
+  function enlazarVideo() {
+    var y = $('.yt'); if (y) y.onclick = function () {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + y.getAttribute('data-yt') + '?autoplay=1&rel=0&start=' + y.getAttribute('data-ini');
+      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'; f.allowFullscreen = true; f.title = 'Video de apoyo';
+      y.replaceWith(f); f.className = 'yt-frame mt';
+    };
+    $$('.vq').forEach(function (qe) {
+      var c = Number(qe.getAttribute('data-c'));
+      $$('.opt', qe).forEach(function (b) { b.onclick = function () {
+        if (qe.classList.contains('done')) return;
+        var k = Number(b.getAttribute('data-k')); qe.classList.add('done');
+        $$('.opt', qe).forEach(function (x, j) { x.disabled = true; if (j === c) x.classList.add('right'); });
+        if (k !== c) b.classList.add('wrong'); else if (window.NUFx) NUFx.confeti(40);
+        $('.exp', qe).classList.remove('hidden');
+      }; });
+    });
+  }
   function vModulo(id) {
     var m = K.modulo(id); if (!m) return go('#formacion');
     var est = S.vista.modulos.filter(function (x) { return x.id === id; })[0] || {};
     var resp = {};
     app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver('Volver a la formación', '#formacion') + '<div class="card"><div class="row-sb"><div><div class="eyebrow">' + m.minutos + ' minutos de lectura</div><h2>' + m.icono + ' ' + esc(m.titulo) + '</h2></div>' + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + '</div><p class="muted">' + esc(m.resumen) + '</p>' +
-      m.secciones.map(function (s) { return '<div class="sec"><h3>' + esc(s.t) + '</h3>' + s.html + '</div>'; }).join('') + '</div>' +
+      m.secciones.map(function (s) { return '<div class="sec"><h3>' + esc(s.t) + '</h3>' + s.html + '</div>'; }).join('') + '</div>' + videoHtml(id) +
       '<div class="card mt"><div class="row-sb"><h2 class="mb0">Mini quiz</h2>' + (est.aprobado ? '<span class="chip ok">Aprobado con ' + est.puntaje + '</span>' : '') + '</div><p class="muted">Necesitas 80 o más. Puedes repetirlo.</p><div id="quiz">' +
       m.quiz.map(function (q, i) { return '<div class="q" data-i="' + i + '"><div class="stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, k) { return '<button class="opt" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="exp small muted hidden"></div></div>'; }).join('') +
       '</div><div class="row-sb mt"><span id="qmsg" class="muted small"></span><button class="btn primary" id="qsend">Calificar</button></div></div></div></div>' + footer();
+    enlazarVideo();
     $$('#quiz .q').forEach(function (qe) {
       $$('.opt', qe).forEach(function (b) { b.onclick = function () { $$('.opt', qe).forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); resp[qe.getAttribute('data-i')] = Number(b.getAttribute('data-k')); }; });
     });
@@ -405,9 +481,32 @@
   function vVivo(id) {
     var e = S.vista.etapas.filter(function (x) { return x.id === id; })[0]; if (!e) return go('#');
     var def = K.entregas[e.rubrica];
-    app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver() + '<div class="card"><div class="eyebrow">Prueba en vivo</div><h2>' + esc(def.titulo) + '</h2>' + def.consigna +
+    app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver() + bloqueReserva(e) + '<div class="card mt"><div class="eyebrow">Prueba en vivo</div><h2>' + esc(def.titulo) + '</h2>' + def.consigna +
       (e.comentario && e.situacion !== 'aprobada' ? '<div class="notice bad mt"><b>Resultado anterior: ' + e.puntajeUltimo + '/100.</b> ' + esc(e.comentario) + '</div>' : '') +
       '<div class="notice mt">Tu evaluador registra el resultado en la plataforma al terminar la sesión. Si apruebas, tu certificado se emite al instante.</div>' + rubricaPublica(e.rubrica) + '</div></div></div>' + footer();
+    $$('[data-slot]').forEach(function (b) { b.onclick = function () {
+      if (!confirm('¿Reservar tu examen final el ' + b.getAttribute('data-txt') + '?')) return;
+      b.disabled = true;
+      API.llamar('reservarExamen', { token: S.token, staff: b.getAttribute('data-staff'), slot: b.getAttribute('data-slot') }).then(function (r) { S.vista = r.vista; toast('¡Reservado! Te esperamos.'); if (window.NUFx) NUFx.confeti(80); vVivo(id); }).catch(function (err) { fail(err); refrescar().then(function () { vVivo(id); }); });
+    }; });
+    var cx = $('#cxr'); if (cx) cx.onclick = function () {
+      if (!confirm('¿Cancelar tu reserva? El horario quedará libre para otra persona.')) return;
+      API.llamar('cancelarReserva', { token: S.token }).then(function (r) { S.vista = r.vista; toast('Reserva cancelada'); vVivo(id); }).catch(fail);
+    };
+  }
+  function bloqueReserva(e) {
+    var ef = S.vista.examenFinal; if (!ef || ef.etapa !== e.id || e.situacion === 'aprobada') return '';
+    var h = '<div class="card reserva"><div class="eyebrow">Agenda</div><h2>Reserva tu examen final</h2>';
+    if (ef.reserva) {
+      var r = ef.reserva;
+      return h + '<div class="cita"><div class="cal"><b>' + new Date(r.inicio).getDate() + '</b><span>' + new Date(r.inicio).toLocaleDateString('es-CO', { month: 'short' }) + '</span></div><div><h3 class="mb0">' + esc(hora(r.inicio)) + '</h3><p class="muted small mb0">' + r.minutos + ' minutos con ' + esc(r.evaluador) + '</p>' + (r.enlace ? '<a class="btn primary sm mt" href="' + esc(r.enlace) + '" target="_blank" rel="noopener">Entrar a la reunión</a>' : '<p class="small mt mb0">Tu evaluador te enviará el enlace de la reunión.</p>') + '</div></div><p class="small muted mt">Conéctate 5 minutos antes con cámara y micrófono probados.</p><button class="btn ghost sm" id="cxr">Cancelar reserva</button></div>';
+    }
+    if (ef.situacion !== 'disponible') return h + '<p class="muted mb0">Podrás elegir tu horario cuando apruebes las etapas anteriores.</p></div>';
+    if (!ef.horarios.length) return h + '<div class="notice warn mb0">Todavía no hay horarios publicados. Tu entrenador ya sabe que llegaste a esta etapa; vuelve a revisar pronto.</div></div>';
+    var dias = {}; ef.horarios.forEach(function (x) { var k = new Date(x.inicio).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }); (dias[k] = dias[k] || []).push(x); });
+    return h + '<p class="muted">Elige el horario que mejor te quede. Cada horario es para una sola persona.</p>' + Object.keys(dias).map(function (k) {
+      return '<div class="dia"><h3>' + esc(k) + '</h3><div class="slots">' + dias[k].map(function (x) { var hh = new Date(x.inicio).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }); return '<button class="slot" data-staff="' + esc(x.staff) + '" data-slot="' + esc(x.id) + '" data-txt="' + esc(hora(x.inicio)) + '"><b>' + hh + '</b><span>' + x.minutos + ' min · ' + esc(x.evaluador) + '</span></button>'; }).join('') + '</div></div>';
+    }).join('') + '</div>';
   }
 
   // ------------------------------------------------------------ certificado
@@ -431,18 +530,29 @@
   }
 
   // ============================================================ STAFF
-  var F = { ruta: 'todas', filtro: 'pendientes', q: '' };
+  var F = { ruta: 'todas', filtro: 'pendientes', q: '', vista: 'candidatos' };
   function staffInit() {
     S.token = qs.get('e');
     loading('Cargando panel…');
     cargarStaff().catch(function (e) { app.innerHTML = topbar() + '<div class="wrap"><div class="verify card"><div class="big">🔒</div><h2>Panel no disponible</h2><p class="muted">' + esc(e.message) + '</p></div></div>'; });
   }
-  function cargarStaff() { return API.llamar('staffResumen', { token: S.token }).then(function (d) { S.staff = d; vStaff(); }); }
+  function cargarStaff() {
+    return API.llamar('staffResumen', { token: S.token }).then(function (d) {
+      // Servidor anterior (sin seguimiento): valores neutros para no romper el panel
+      d.candidatos.forEach(function (x) { if (!x.semaforo) x.semaforo = { color: 'verde', texto: '—', limite: 0, contactoVencido: false }; });
+      d.agenda = d.agenda || []; d.equipo = d.equipo || []; d.config = d.config || {}; d.staff.id = d.staff.id || '';
+      S.staff = d; vStaff();
+    });
+  }
 
   function vStaff() {
     var d = S.staff; document.title = 'Panel del entrenador · Nuvika University';
     var lista = d.candidatos;
-    var k = { total: lista.length, cert: lista.filter(function (x) { return x.certId; }).length, pend: d.pendientes.length, band: lista.filter(function (x) { return x.banderas.length; }).length };
+    var k = { total: lista.length, cert: lista.filter(function (x) { return x.certId; }).length, pend: d.pendientes.length, band: lista.filter(function (x) { return x.banderas.length; }).length,
+      contactar: lista.filter(function (x) { return x.activo && x.semaforo.contactoVencido; }).length, rojo: lista.filter(function (x) { return x.activo && x.semaforo.color === 'rojo'; }).length,
+      citas: (d.agenda || []).filter(function (x) { return x.reservadoPor && !x.pasado; }).length };
+    if (F.vista === 'agenda') return vAgenda();
+    if (F.vista === 'postulantes') return vPostulantes();
     function embudo(rid) {
       var r = d.rutas[rid]; var de = lista.filter(function (x) { return x.ruta === rid; });
       var max = Math.max(1, de.length);
@@ -451,14 +561,243 @@
     }
     app.innerHTML = topbar('<span class="chip">' + esc(d.staff.nombre) + '</span><button class="btn sm primary" id="inv">+ Invitar candidato</button>') +
       '<div class="wrap"><div class="row-sb mt2"><div><div class="eyebrow">Panel del entrenador</div><h2 class="mb0">Certificación Nuvika</h2></div><button class="btn sm ghost" id="rel">Actualizar</button></div>' +
-      '<div class="grid g4 mt"><div class="card kpi"><b>' + k.total + '</b><span>candidatos en ruta</span></div><div class="card kpi"><b>' + k.pend + '</b><span>esperan tu revisión o sesión</span></div><div class="card kpi"><b>' + k.cert + '</b><span>certificados emitidos</span></div><div class="card kpi"><b>' + k.band + '</b><span>con banderas de integridad</span></div></div>' +
+      tabsStaff() +
+      '<div class="grid g3 mt"><div class="card kpi"><b>' + k.total + '</b><span>candidatos en ruta</span></div><div class="card kpi"><b>' + k.pend + '</b><span>esperan tu revisión o sesión</span></div><div class="card kpi"><b>' + k.cert + '</b><span>certificados emitidos</span></div>' +
+      '<button class="card kpi k-btn" data-f="contactar"><b>' + k.contactar + '</b><span>📞 toca contactar hoy</span></button><button class="card kpi k-btn" data-f="rojo"><b class="t-rojo">' + k.rojo + '</b><span>🔴 en rojo por plazo</span></button><div class="card kpi"><b>' + k.band + '</b><span>con banderas de integridad</span></div></div>' +
       '<div class="grid g2 mt">' + embudo('tutor') + embudo('ventas') + '</div>' +
-      '<div class="toolbar mt2"><div class="seg" id="sf">' + [['pendientes', 'Por revisar'], ['activos', 'En ruta'], ['certificados', 'Certificados'], ['todos', 'Todos']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (F.filtro === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div class="seg" id="sr">' + [['todas', 'Ambas rutas'], ['tutor', 'Tutores'], ['ventas', 'Ventas']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (F.ruta === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><input class="in" id="sq" placeholder="Buscar por nombre o correo" value="' + esc(F.q) + '"></div><div id="tbl"></div></div>' + footer();
+      '<div class="toolbar mt2"><div class="seg" id="sf">' + [['pendientes', 'Por revisar'], ['mios', 'Mis asignados'], ['contactar', 'Contactar hoy'], ['rojo', 'En rojo'], ['activos', 'En ruta'], ['certificados', 'Certificados'], ['todos', 'Todos']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (F.filtro === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div class="seg" id="sr">' + [['todas', 'Ambas rutas'], ['tutor', 'Tutores'], ['ventas', 'Ventas']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (F.ruta === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><input class="in" id="sq" placeholder="Buscar por nombre o correo" value="' + esc(F.q) + '"></div><div id="tbl"></div></div>' + footer();
     $('#inv').onclick = modalInvitar; $('#rel').onclick = function () { cargarStaff().catch(fail); };
     $$('#sf button').forEach(function (b) { b.onclick = function () { F.filtro = b.getAttribute('data-v'); vStaff(); }; });
     $$('#sr button').forEach(function (b) { b.onclick = function () { F.ruta = b.getAttribute('data-v'); vStaff(); }; });
     $('#sq').oninput = function () { F.q = this.value; tabla(); };
+    $$('[data-f]').forEach(function (b) { b.onclick = function () { F.filtro = b.getAttribute('data-f'); vStaff(); }; });
+    enlazarTabs();
     tabla();
+  }
+  function tabsStaff() {
+    var n = (S.staff.agenda || []).filter(function (x) { return x.reservadoPor && !x.pasado; }).length;
+    return '<div class="seg tabs mt" id="sv"><button data-v="candidatos" class="' + (F.vista === 'candidatos' ? 'on' : '') + '">👥 Candidatos y seguimiento</button><button data-v="postulantes" class="' + (F.vista === 'postulantes' ? 'on' : '') + '">📋 Postulantes</button><button data-v="agenda" class="' + (F.vista === 'agenda' ? 'on' : '') + '">📅 Mi agenda de examen final' + (n ? ' <span class="chip ok">' + n + '</span>' : '') + '</button></div>';
+  }
+  function enlazarTabs() { $$('#sv button').forEach(function (b) { b.onclick = function () { F.vista = b.getAttribute('data-v'); vStaff(); }; }); }
+
+  // ------------------------------------------------------------ tablero de postulantes (hoja Seguimiento)
+  var P = { rol: 'todos', q: '', descartados: false, datos: null, solo: '' };
+  var COLUMNAS = [['1 · Postulado', 'Por decidir', '📥'], ['1a · Por contactar', 'Por contactar', '📞'], ['1b · En entrevista', 'En entrevista', '🗣️'], ['2 · En formación', 'En formación', '📚'], ['3 · Espera revisión', 'Esperan revisión o sesión', '⏳'], ['4 · Certificado', 'Certificados', '🎓'], ['5 · Credenciales', 'Slack solicitado', '💬'], ['6 · Activo', 'Activos', '✅'], ['Descartado', 'Descartados', '🗂️'], ['Inactivo', 'Inactivos', '⏸️']];
+  function columnaDe(fase) { for (var i = 0; i < COLUMNAS.length; i++) if (String(fase).indexOf(COLUMNAS[i][0]) === 0) return i; return 0; }
+  function vPostulantes() {
+    var d = S.staff;
+    app.innerHTML = topbar('<span class="chip">' + esc(d.staff.nombre) + '</span>') +
+      '<div class="wrap wide"><div class="row-sb mt2"><div><div class="eyebrow">Panel del entrenador</div><h2 class="mb0">Seguimiento de postulantes</h2></div><button class="btn sm ghost" id="rel">Actualizar</button></div>' + tabsStaff() +
+      '<div class="toolbar mt"><div class="seg" id="pr">' + [['todos', 'Todos'], ['Tutor', 'Tutores'], ['Ventas', 'Ventas'], ['Promotor', 'Promotores']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (P.rol === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="seg" id="ps">' + [['', 'Todos'], ['vencidas', '⏰ Plazo vencido'], ['hoy', '🔴 En rojo'], ['mios', 'Soy responsable']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (P.solo === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<input class="in" id="pq" placeholder="Buscar por nombre, correo o ciudad" value="' + esc(P.q) + '"><label class="small chk"><input type="checkbox" id="pd"' + (P.descartados ? ' checked' : '') + '> Ver descartados e inactivos</label></div>' +
+      '<div id="kr" class="kresumen mt"></div><div id="kb" class="kanban mt"><div class="loading small"><div class="spinner"></div>Leyendo la hoja Seguimiento…</div></div><p class="small muted mt">Todo lo que cambies aquí se guarda en la hoja «Seguimiento». Las fases de quien ya está en la plataforma se actualizan solas con su avance.</p></div>' + footer();
+    enlazarTabs();
+    $('#rel').onclick = function () { P.datos = null; vPostulantes(); };
+    $$('#pr button').forEach(function (b) { b.onclick = function () { P.rol = b.getAttribute('data-v'); $$('#pr button').forEach(function (x) { x.classList.toggle('on', x === b); }); tablero(); }; });
+    $$('#ps button').forEach(function (b) { b.onclick = function () { P.solo = b.getAttribute('data-v'); $$('#ps button').forEach(function (x) { x.classList.toggle('on', x === b); }); tablero(); }; });
+    $('#pq').oninput = function () { P.q = this.value; tablero(); };
+    $('#pd').onchange = function () { P.descartados = this.checked; tablero(); };
+    if (P.datos) return tablero();
+    API.llamar('staffPostulantes', { token: S.token }).then(function (r) { P.datos = r; tablero(); })
+      .catch(function (e) { $('#kb').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; });
+  }
+  function tablero() {
+    var r = P.datos; if (!r || !$('#kb')) return;
+    var q = P.q.toLowerCase();
+    var yo = S.staff.staff.id, ahora = Date.now();
+    function solo(x) {
+      var sm = x.proceso && x.proceso.semaforo;
+      if (P.solo === 'vencidas') return !!(sm && sm.vencidas);
+      if (P.solo === 'hoy') return !!(sm && sm.color === 'rojo');
+      if (P.solo === 'mios') return !!(x.proceso && x.proceso.responsable === yo);
+      return true;
+    }
+    var lista = r.postulantes.filter(function (x) { return (P.rol === 'todos' || x.rol.indexOf(P.rol) === 0) && solo(x) && (!q || (x.nombre + ' ' + x.email + ' ' + x.ciudad + ' ' + x.pais).toLowerCase().indexOf(q) >= 0); });
+    var previos = r.postulantes.filter(function (x) { return x.proceso && x.proceso.semaforo; });
+    var ent7 = previos.filter(function (x) { var e = x.proceso.entrevista; return e && !e.resultado && e.inicio > ahora - 3600000 && e.inicio < ahora + 7 * 86400000; });
+    $('#kr').innerHTML = [[previos.filter(function (x) { return x.fase === '1 · Postulado'; }).length, 'por decidir si se contactan'], [previos.filter(function (x) { return x.fase === '1a · Por contactar'; }).length, 'por contactar o agendar'], [ent7.length, 'entrevistas en los próximos 7 días'], [previos.filter(function (x) { return x.proceso.semaforo.vencidas; }).length, 'con actividades vencidas', 'rojo']]
+      .map(function (k) { return '<div class="card kpi"><b class="' + (k[2] && k[0] ? 't-rojo' : '') + '">' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('');
+    var cols = COLUMNAS.map(function () { return []; });
+    lista.forEach(function (x) { cols[columnaDe(x.fase)].push(x); });
+    $('#kb').innerHTML = COLUMNAS.map(function (c, i) {
+      if (i >= 8 && !P.descartados) return '';
+      var items = cols[i].sort(function (a, b) { return (Number(b.puntaje) || 0) - (Number(a.puntaje) || 0); });
+      return '<div class="kcol"><div class="khead"><span>' + c[2] + ' ' + c[1] + '</span><b>' + items.length + '</b></div>' + (items.length ? items.map(tarjeta).join('') : '<div class="kvacio">Nadie aquí</div>') + '</div>';
+    }).join('');
+    $$('#kb [data-k]').forEach(function (el) { el.onclick = function () { modalPostulante(r.postulantes.filter(function (x) { return x.clave === el.getAttribute('data-k'); })[0]); }; });
+  }
+  function tarjeta(x) {
+    var pl = x.plataforma, pri = { Alta: 'ok', Media: 'warn', Baja: 'grey' }[x.prioridad] || 'grey';
+    var sm = x.proceso && x.proceso.semaforo, en = x.proceso && x.proceso.entrevista;
+    return '<button class="kcard" data-k="' + esc(x.clave) + '"><div class="row-sb"><b>' + esc(x.nombre) + '</b>' + (pl ? luz(pl.semaforo) : sm ? luz(sm) : '') + '</div>' +
+      '<div class="small muted">' + esc(x.rol) + (x.ciudad || x.pais ? ' · ' + esc([x.ciudad, x.pais].filter(String).join(', ')) : '') + '</div>' +
+      '<div class="kmeta">' + (x.puntaje != null && x.puntaje !== '' ? '<span class="chip">' + esc(x.puntaje) + ' pts</span>' : '') + (x.prioridad ? '<span class="chip ' + pri + '">' + esc(x.prioridad) + '</span>' : '') + (x.notas ? '<span class="chip grey">📝</span>' : '') + (x.slack === 'Listo' ? '<span class="chip ok">Slack ✓</span>' : x.slack === 'Solicitado' ? '<span class="chip warn">Slack…</span>' : '') + '</div>' +
+      (sm && sm.actividad ? '<div class="kact ' + sm.color + '">⏭ ' + esc(sm.actividad) + ' · ' + esc(sm.texto) + '</div>' : '') +
+      (en && !en.resultado && x.fase === '1b · En entrevista' ? '<div class="small muted">🗣️ ' + esc(fecha(en.inicio, true)) + '</div>' : '') +
+      (x.fase === 'Descartado' && x.proceso && x.proceso.descarte ? '<div class="small muted">✖ ' + esc(x.proceso.descarte.motivo) + '</div>' : '') +
+      (pl ? '<div class="kprog"><span class="minibar"><i style="width:' + pl.progreso.pct + '%"></i></span><span class="small">' + pl.progreso.aprobadas + '/' + pl.progreso.total + (pl.entrenador ? ' · ' + esc(pl.entrenador) : '') + '</span></div>' : '') + '</button>';
+  }
+  function opcionesEquipo(sel, vacio) {
+    return (vacio ? '<option value="">' + vacio + '</option>' : '') + (S.staff.equipo || []).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === sel ? ' selected' : '') + '>' + esc(e.nombre) + '</option>'; }).join('');
+  }
+  function enDias(n) { return diaInput(Date.now() + n * 86400000); }
+  function enHora(ms) { var d = new Date(ms), z = function (n) { return ('0' + n).slice(-2); }; return diaInput(ms) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+  var PASOS = [['1 · Postulado', 'Decidir'], ['1a · Por contactar', 'Contactar'], ['1b · En entrevista', 'Entrevista'], ['2 · En formación', 'Aprobado']];
+
+  /** Bloque del flujo antes de la plataforma: decisión, contacto, entrevista, resultado y plazos. */
+  function procesoHtml(x) {
+    var r = P.datos, pr = x.proceso, sm = pr.semaforo, f = x.fase, rutaSug = x.rol.indexOf('Ventas') === 0 || x.rol.indexOf('Promotor') === 0 ? 'ventas' : 'tutor';
+    var yo = S.staff.staff.id, tipos = (r.tiposContacto || ['Llamada', 'WhatsApp', 'Correo', 'Sesión', 'Otro']);
+    var idx = -1; PASOS.forEach(function (p, i) { if (p[0] === f) idx = i; });
+    var paso = '<div class="pasos">' + PASOS.map(function (p, i) { return '<div class="paso ' + (f === 'Descartado' ? 'off' : i < idx ? 'ok' : i === idx ? 'on' : '') + '"><i>' + (i < idx ? '✓' : i + 1) + '</i><span>' + p[1] + '</span></div>'; }).join('') + '</div>';
+    var sem = sm ? '<div class="notice mt sem-post ' + sm.color + '"><div class="row-sb"><div>' + luz(sm) + ' <b>' + (sm.actividad ? 'Siguiente: ' + esc(sm.actividad) : 'Sin actividades pendientes') + '</b>' + (sm.limite ? ' · ' + esc(sm.texto) + '<div class="small muted">Límite: ' + esc(fecha(sm.limite, true)) + '</div>' : '') + '</div>' +
+      '<div class="small">Responsable <select class="in in-sm" id="pRes">' + opcionesEquipo(pr.responsable, 'Sin asignar') + '</select></div></div></div>' : '';
+    var contactoForm = '<div class="card mt"><h3>📞 Registrar contacto</h3><div class="grid g2"><div><label class="f">Tipo</label><select class="in" id="cT"><option value="">Tipo…</option>' + tipos.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></div><div><label class="f">Volver a contactar el</label><input class="in" type="date" id="cP"></div></div>' +
+      '<textarea class="in mt" id="cN" placeholder="Qué se habló o acordó: disponibilidad, dudas, si contestó…"></textarea><button class="btn dark mt" id="cR">Registrar contacto</button></div>';
+    var en = pr.entrevista;
+    var agendar = '<div class="card mt"><h3>🗣️ ' + (en && !en.resultado ? 'Reprogramar la entrevista' : 'Agendar entrevista inicial') + '</h3><div class="grid g3 ag-campos"><div><label class="f">Fecha y hora</label><input class="in" type="datetime-local" id="eI" value="' + enHora(en && !en.resultado && en.inicio > Date.now() ? en.inicio : Date.now() + 86400000 - (Date.now() % 3600000)) + '"></div><div><label class="f">Entrevistador</label><select class="in" id="eE">' + opcionesEquipo((en && en.entrevistador) || pr.responsable || yo) + '</select></div><div><label class="f">Enlace (Meet, Zoom)</label><input class="in" type="url" id="eL" placeholder="https://meet.google.com/…" value="' + esc((en && en.enlace) || '') + '"></div></div>' +
+      '<button class="btn primary mt" id="eA">' + (en && !en.resultado ? 'Guardar nueva fecha' : 'Agendar entrevista') + '</button></div>';
+    var descartar = '<details class="mt"><summary class="small">Descartar a esta persona</summary><div class="copy mt"><input class="in" id="dM" placeholder="Motivo (queda en la hoja)"><button class="btn ghost" id="dD">Descartar</button></div></details>';
+    var accion = '';
+    if (f === '1 · Postulado') {
+      accion = '<div class="card mt decide"><h3>¿Lo contactamos?</h3><p class="small muted">Si dices que sí, queda una actividad «Primer contacto» con fecha límite y un responsable que recibe el recordatorio por Slack.</p>' +
+        '<div class="grid g2"><div><label class="f">Responsable</label><select class="in" id="kR">' + opcionesEquipo(pr.responsable || yo) + '</select></div><div><label class="f">Contactarlo a más tardar</label><input class="in" type="date" id="kL" value="' + enDias(r.config && r.config.CONTACTAR_DIAS || 2) + '"></div></div>' +
+        '<div class="row-sb mt"><button class="btn primary" id="kSi">✅ Sí, contactar</button><div class="copy no-contactar"><input class="in" id="kM" placeholder="Si no: motivo"><button class="btn ghost" id="kNo">✖ No contactar</button></div></div></div>';
+    } else if (f === '1a · Por contactar') {
+      accion = '<div class="grid g2 mt2-0">' + contactoForm + agendar + '</div>' + descartar;
+    } else if (f === '1b · En entrevista') {
+      accion = (en ? '<div class="notice ok mt"><b>Entrevista inicial:</b> ' + esc(hora(en.inicio)) + ' con ' + esc(x.proceso.entrevistadorNombre || en.entrevistadorNombre || '') + (en.enlace ? ' · <a href="' + esc(en.enlace) + '" target="_blank" rel="noopener">Abrir enlace ↗</a>' : '') + '</div>' : '') +
+        '<div class="card mt resultado"><h3>Resultado de la entrevista</h3><textarea class="in" id="rN" placeholder="Cómo le fue: comunicación, dominio técnico, disponibilidad…"></textarea>' +
+        '<div class="row-sb mt"><button class="btn primary" id="rSi">✅ Aprobó</button><div class="copy no-contactar"><input class="in" id="rM" placeholder="Si no: motivo"><button class="btn ghost" id="rNo">✖ No aprobó</button></div></div>' +
+        '<div id="rInv" class="inv-box card mt hidden"><h3>Crear su ruta en la plataforma</h3><div class="grid g2"><div><label class="f">Ruta</label><select class="in" id="ir"><option value="tutor"' + (rutaSug === 'tutor' ? ' selected' : '') + '>Tutor</option><option value="ventas"' + (rutaSug === 'ventas' ? ' selected' : '') + '>Ventas</option></select></div><div id="icw"><label class="f">Curso</label><select class="in" id="ic">' + Object.keys(r.cursos).map(function (k) { return '<option value="' + k + '">' + esc(r.cursos[k].nombre) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label class="f">Entrenador</label><select class="in" id="ie">' + opcionesEquipo(pr.responsable || yo, 'Sin asignar') + '</select></div><div><label class="f">Fecha límite para terminar la ruta</label><input class="in" type="date" id="il" value="' + enDias(rutaSug === 'ventas' ? (S.staff.config.PLAZO_DIAS_VENTAS || 10) : (S.staff.config.PLAZO_DIAS_TUTOR || 14)) + '"></div></div>' +
+        '<button class="btn primary mt" id="rOk">Confirmar aprobación y crear enlace</button><div id="ires"></div></div></div>' + agendar + contactoForm + descartar;
+    } else if (f === 'Descartado') {
+      accion = '<div class="notice bad mt"><div class="row-sb"><div><b>Descartado</b>' + (pr.descarte ? ' · ' + esc(pr.descarte.motivo) + '<div class="small muted">' + esc(pr.descarte.por) + ' · ' + esc(fecha(pr.descarte.fecha)) + '</div>' : '') + '</div><button class="btn sm ghost" id="dR">Reabrir</button></div></div>';
+    }
+    var tareas = (pr.tareas || []).slice().sort(function (a, b) { return (a.hecha ? 1 : 0) - (b.hecha ? 1 : 0) || a.limite - b.limite; });
+    var ahora = Date.now();
+    var act = f === 'Descartado' ? '' : '<div class="card mt"><h3>📋 Actividades y plazos</h3>' +
+      (sm && sm.pendientes.some(function (y) { return y.auto; }) ? sm.pendientes.filter(function (y) { return y.auto; }).map(function (y) { return '<div class="tarea ' + (y.vencida ? 'vencida' : '') + '"><span class="chk-ph">⏳</span><div style="flex:1"><b>' + esc(y.nombre) + '</b><div class="small muted">Automática · límite ' + esc(fecha(y.limite, true)) + '</div></div></div>'; }).join('') : '') +
+      tareas.map(function (t) { var venc = !t.hecha && t.limite < ahora; return '<div class="tarea ' + (t.hecha ? 'hecha' : venc ? 'vencida' : '') + '"><input type="checkbox" data-th="' + esc(t.id) + '"' + (t.hecha ? ' checked' : '') + ' title="Marcar como hecha"><div style="flex:1"><b>' + esc(t.nombre) + '</b><div class="small muted">' + (t.hecha ? 'Hecha ' + esc(fecha(t.hecha)) : (venc ? '⏰ Venció ' : 'Límite ') + esc(fecha(t.limite, true))) + ' · ' + esc(t.por || '') + '</div></div>' + (t.tipo ? '' : '<button class="btn ghost sm" data-tq="' + esc(t.id) + '">Quitar</button>') + '</div>'; }).join('') +
+      (!tareas.length && !(sm && sm.pendientes.length) ? '<p class="small muted">Sin actividades.</p>' : '') +
+      '<div class="grid g3 mt"><input class="in" id="tN" placeholder="Nueva actividad (ej. enviar hoja de vida)"><input class="in" type="date" id="tL" value="' + enDias(2) + '"><button class="btn dark" id="tA">Agregar con plazo</button></div></div>';
+    var hist = (pr.contactos || []).slice().reverse().map(function (c) { return '<li><div class="small"><b>' + esc(c.tipo) + '</b> · ' + fecha(c.fecha, true) + ' · ' + esc(c.por) + '</div><div>' + esc(c.nota) + '</div></li>'; }).join('');
+    return paso + sem + accion + act + (hist ? '<div class="card mt"><h3>Historial de contactos</h3><ul class="hist">' + hist + '</ul></div>' : '');
+  }
+
+  function enlazarProceso(m, x, reabrir) {
+    function enviar(q, msg, btn) {
+      if (btn) btn.disabled = true;
+      q.token = S.token; q.clave = x.clave;
+      return API.llamar('staffPostulanteAccion', q).then(function (res) {
+        toast(msg);
+        if (res.postulante) { var i = P.datos.postulantes.indexOf(x); res.postulante.plataforma = null; if (i >= 0) P.datos.postulantes[i] = res.postulante; tablero(); reabrir(res.postulante); }
+        return res;
+      }).catch(function (e) { fail(e); if (btn) btn.disabled = false; throw e; });
+    }
+    function v(id) { var el = $(id, m); return el ? el.value : ''; }
+    function on(id, fn) { var el = $(id, m); if (el) el.onclick = fn; }
+    var pRes = $('#pRes', m); if (pRes) pRes.onchange = function () { enviar({ accion: 'responsable', responsable: this.value }, 'Responsable actualizado').catch(function () { }); };
+    on('#kSi', function () { enviar({ accion: 'contactar', responsable: v('#kR'), limite: v('#kL') ? finDeDia(v('#kL')) : 0 }, 'Listo: pasa a «Por contactar»', this).catch(function () { }); });
+    on('#kNo', function () { enviar({ accion: 'descartar', motivo: v('#kM') }, 'Descartado. El motivo quedó en la hoja', this).catch(function () { }); });
+    on('#dD', function () { enviar({ accion: 'descartar', motivo: v('#dM') }, 'Descartado. El motivo quedó en la hoja', this).catch(function () { }); });
+    on('#dR', function () { enviar({ accion: 'reabrir' }, 'Reabierto', this).catch(function () { }); });
+    on('#cR', function () { enviar({ accion: 'contacto', tipo: v('#cT'), nota: v('#cN'), proximo: v('#cP') ? nueve(v('#cP')) : 0 }, 'Contacto registrado', this).catch(function () { }); });
+    on('#eA', function () { enviar({ accion: 'entrevista', inicio: inicioDe(v('#eI')), entrevistador: v('#eE'), enlace: v('#eL') }, 'Entrevista agendada. El entrevistador recibe el recordatorio por Slack', this).catch(function () { }); });
+    on('#rNo', function () { enviar({ accion: 'resultado', aprobado: false, motivo: v('#rM'), nota: v('#rN') }, 'Registrado: no aprobó', this).catch(function () { }); });
+    on('#rSi', function () { $('#rInv', m).classList.remove('hidden'); $('#rInv', m).scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    var ir = $('#ir', m); if (ir) { var sync = function () { $('#icw', m).style.visibility = ir.value === 'tutor' ? 'visible' : 'hidden'; }; ir.onchange = sync; sync(); }
+    on('#rOk', function () {
+      var b = this; b.disabled = true;
+      API.llamar('staffPostulanteAccion', { token: S.token, clave: x.clave, accion: 'resultado', aprobado: true, nota: v('#rN'), ruta: v('#ir'), curso: v('#ic'), entrenador: v('#ie'), limite: v('#il') ? finDeDia(v('#il')) : 0 }).then(function (res) {
+        $('#ires', m).innerHTML = '<div class="notice ok mt"><b>¡Aprobado!</b> Ya tiene su ruta. Envíale este enlace personal:<div class="copy mt"><input class="in" readonly value="' + esc(res.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(res.link) + '">Copiar</button></div></div>';
+        b.classList.add('hidden'); if (window.NUFx && NUFx.confeti) NUFx.confeti();
+        P.datos = null; cargarStaff().then(function () { F.vista = 'postulantes'; }).catch(function () { });
+      }).catch(function (e) { fail(e); b.disabled = false; });
+    });
+    on('#tA', function () { enviar({ accion: 'tarea', nombre: v('#tN'), limite: v('#tL') ? finDeDia(v('#tL')) : 0 }, 'Actividad agregada', this).catch(function () { }); });
+    $$('[data-th]', m).forEach(function (c) { c.onchange = function () { enviar({ accion: 'tareaHecha', id: c.getAttribute('data-th') }, c.checked ? 'Actividad hecha' : 'Actividad pendiente').catch(function () { }); }; });
+    $$('[data-tq]', m).forEach(function (c) { c.onclick = function () { enviar({ accion: 'tareaQuitar', id: c.getAttribute('data-tq') }, 'Actividad quitada', c).catch(function () { }); }; });
+  }
+
+  function modalPostulante(x) {
+    if (!x) return;
+    var r = P.datos, pl = x.plataforma;
+    var bg = document.createElement('div'); bg.className = 'drawer-bg'; document.body.appendChild(bg);
+    var m = document.createElement('div'); m.className = 'modal modal-wide'; document.body.appendChild(m);
+    function cerrar() { m.remove(); bg.remove(); }
+    bg.onclick = cerrar;
+    var rutaSug = x.rol.indexOf('Ventas') === 0 || x.rol.indexOf('Promotor') === 0 ? 'ventas' : 'tutor';
+    var previo = !pl && x.proceso;
+    m.innerHTML = '<div class="row-sb"><div><h2 class="mb0">' + esc(x.nombre) + '</h2><div class="small muted">' + esc(x.rol) + ' · postuló ' + esc(x.fecha || '—') + (x.estadoPostulacion ? ' · estado en el formulario: ' + esc(x.estadoPostulacion) : '') + '</div></div><button class="btn ghost sm" id="mx">Cerrar</button></div>' +
+      '<div class="grid g2 mt small"><div>✉️ ' + (x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : '—') + '</div><div>📱 ' + (x.telefono ? '<a href="https://wa.me/' + esc(x.telefono.replace(/[^0-9]/g, '')) + '" target="_blank" rel="noopener">' + esc(x.telefono) + '</a>' : '—') + '</div><div>📍 ' + esc([x.ciudad, x.pais].filter(String).join(', ') || '—') + '</div><div>⭐ Puntaje ' + esc(x.puntaje == null ? '—' : x.puntaje) + (x.prioridad ? ' · prioridad ' + esc(x.prioridad) : '') + '</div></div>' +
+      (x.origen ? '<p class="small mt mb0"><a href="' + esc(x.origen) + '" target="_blank" rel="noopener">Ver la postulación completa ↗</a></p>' : '') +
+      (previo ? procesoHtml(x) : '') +
+      '<div class="card mt"><div class="grid g2">' + (pl ? '<div><label class="f">Fase</label><div class="in ro">' + esc(x.fase) + '</div><div class="small muted">Se actualiza sola con su avance.</div></div>' : '') +
+      '<div><label class="f">Cuenta de Slack</label><select class="in" id="ms">' + [''].concat(r.slackEstados).map(function (f) { return '<option value="' + esc(f) + '"' + (f === x.slack ? ' selected' : '') + '>' + esc(f || '—') + '</option>'; }).join('') + '</select></div></div>' +
+      '<label class="f">Notas del equipo</label><textarea class="in" id="mn" placeholder="Disponibilidad, acuerdos, observaciones…">' + esc(x.notas) + '</textarea>' +
+      '<div class="row-sb mt"><span class="small muted">' + (x.actualizado ? 'Actualizado ' + esc(x.actualizado) : '') + '</span><button class="btn dark" id="mg">Guardar notas</button></div></div>' +
+      (pl ? '<div class="notice ok mt"><div class="row-sb"><div><b>En la plataforma</b> · ' + esc(pl.id) + ' · ' + pl.progreso.aprobadas + '/' + pl.progreso.total + ' etapas · ' + luz(pl.semaforo) + ' ' + esc(pl.semaforo.texto) + (pl.entrenador ? '<br>Entrenador: ' + esc(pl.entrenador) : '') + '</div><button class="btn sm primary" id="mo">Abrir su ficha</button></div></div>'
+        : x.fase === 'Descartado' || x.fase === '1b · En entrevista' ? '' : '<details class="mt"><summary class="small">Invitar directo a la plataforma, sin entrevista</summary><div class="card mt inv-box"><p class="small muted">Crea su ruta de formación y un enlace personal para enviárselo.</p><div class="grid g3"><div><label class="f">Ruta</label><select class="in" id="jr"><option value="tutor"' + (rutaSug === 'tutor' ? ' selected' : '') + '>Tutor</option><option value="ventas"' + (rutaSug === 'ventas' ? ' selected' : '') + '>Ventas</option></select></div><div id="jcw"><label class="f">Curso</label><select class="in" id="jc">' + Object.keys(r.cursos).map(function (k) { return '<option value="' + k + '">' + esc(r.cursos[k].nombre) + '</option>'; }).join('') + '</select></div><div><label class="f">Entrenador</label><select class="in" id="je">' + opcionesEquipo(S.staff.staff.id, 'Sin asignar') + '</select></div></div><button class="btn primary mt" id="ji">Crear ruta y enlace</button><div id="jres"></div></div></details>');
+    $('#mx', m).onclick = cerrar;
+    $('#mg', m).onclick = function () {
+      var c = { notas: $('#mn', m).value, slack: $('#ms', m).value };
+      this.disabled = true; var b = this;
+      API.llamar('staffPostulante', { token: S.token, clave: x.clave, cambios: c }).then(function () {
+        x.notas = c.notas; x.slack = c.slack; if (c.slack === 'Listo' && pl) x.fase = '6 · Activo';
+        toast('Guardado en la hoja Seguimiento'); b.disabled = false; tablero();
+      }).catch(function (e) { fail(e); b.disabled = false; });
+    };
+    var mo = $('#mo', m); if (mo) mo.onclick = function () { cerrar(); abrirPersona(pl.id); };
+    if (previo) enlazarProceso(m, x, function (nuevo) { var top = m.scrollTop; cerrar(); modalPostulante(nuevo); var mm = document.querySelector('.modal.modal-wide'); if (mm) mm.scrollTop = top; });
+    var jr = $('#jr', m); if (jr) {
+      var sync = function () { $('#jcw', m).style.visibility = jr.value === 'tutor' ? 'visible' : 'hidden'; }; jr.onchange = sync; sync();
+      $('#ji', m).onclick = function () {
+        this.disabled = true; var b = this;
+        API.llamar('staffPostulanteInvitar', { token: S.token, clave: x.clave, ruta: jr.value, curso: $('#jc', m).value, entrenador: $('#je', m).value }).then(function (res) {
+          $('#jres', m).innerHTML = '<div class="notice ok mt"><b>Listo.</b> Envíale este enlace personal:<div class="copy mt"><input class="in" readonly value="' + esc(res.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(res.link) + '">Copiar</button></div></div>';
+          b.classList.add('hidden'); P.datos = null; cargarStaff().catch(function () { });
+        }).catch(function (e) { fail(e); b.disabled = false; });
+      };
+    }
+  }
+
+  // ------------------------------------------------------------ agenda del evaluador final
+  function vAgenda() {
+    var d = S.staff, ag = d.agenda || [];
+    var prox = new Date(Date.now() + 86400000); prox.setMinutes(0, 0, 0); prox.setHours(10);
+    var dflt = diaInput(prox.getTime()) + 'T10:00';
+    var futuros = ag.filter(function (x) { return !x.pasado; }), pasados = ag.filter(function (x) { return x.pasado && x.reservadoPor; });
+    function fila(x) {
+      return '<div class="slot-row ' + (x.reservadoPor ? 'tomado' : '') + '"><div class="cal"><b>' + new Date(x.inicio).getDate() + '</b><span>' + new Date(x.inicio).toLocaleDateString('es-CO', { month: 'short' }) + '</span></div><div style="flex:1"><b>' + esc(hora(x.inicio)) + '</b><div class="small muted">' + x.minutos + ' min · ' + (x.ruta === 'todas' ? 'Tutores y ventas' : x.ruta === 'tutor' ? 'Solo tutores' : 'Solo ventas') + (x.enlace ? ' · <a href="' + esc(x.enlace) + '" target="_blank" rel="noopener">enlace</a>' : '') + '</div></div>' +
+        (x.reservadoPor ? '<button class="chip ok k-btn" data-ver="' + esc(x.reservadoPor) + '">Reservado: ' + esc(x.reservadoNombre) + '</button>' : '<span class="chip grey">Libre</span>') + (x.pasado ? '' : ' <button class="btn ghost sm" data-quitar="' + esc(x.id) + '"' + (x.reservadoPor ? ' data-res="1"' : '') + '>Quitar</button>') + '</div>';
+    }
+    app.innerHTML = topbar('<span class="chip">' + esc(d.staff.nombre) + '</span>') +
+      '<div class="wrap"><div class="row-sb mt2"><div><div class="eyebrow">Panel del entrenador</div><h2 class="mb0">Agenda del examen final</h2></div><button class="btn sm ghost" id="rel">Actualizar</button></div>' + tabsStaff() +
+      '<div class="layout mt"><div><div class="card"><h3>Tus horarios</h3><p class="muted small">Los candidatos que llegan al examen final ven tus horarios libres y reservan uno desde su panel. Cada horario es para una persona.</p>' +
+      (futuros.length ? futuros.map(fila).join('') : '<div class="empty small">Aún no publicas horarios. Agrega el primero a la derecha.</div>') +
+      (pasados.length ? '<h3 class="mt2">Sesiones recientes</h3>' + pasados.map(fila).join('') : '') + '</div></div>' +
+      '<aside class="side"><div class="card"><h3>Publicar horarios</h3><form id="af"><label class="f">Fecha y hora de inicio</label><input class="in" type="datetime-local" name="inicio" required value="' + dflt + '">' +
+      '<div class="grid g2"><div><label class="f">Duración</label><select class="in" name="minutos"><option>20</option><option selected>30</option><option>45</option><option>60</option></select></div><div><label class="f">Seguidos</label><select class="in" name="repetir">' + [1, 2, 3, 4, 6, 8].map(function (n) { return '<option value="' + n + '">' + n + (n === 1 ? ' horario' : ' horarios') + '</option>'; }).join('') + '</select></div></div>' +
+      '<label class="f">Para</label><select class="in" name="ruta"><option value="todas">Tutores y ventas</option><option value="tutor">Solo tutores</option><option value="ventas">Solo ventas</option></select>' +
+      '<label class="f">Enlace de la reunión (Meet, Zoom)</label><input class="in" name="enlace" type="url" placeholder="https://meet.google.com/…"><button class="btn primary mt" style="width:100%">Publicar</button></form></div>' +
+      '<div class="card"><h3>Avisos por Slack</h3><p class="muted small">Pega tu ID de miembro de Slack para recibir un mensaje cuando alguien reserve contigo o cuando toque contactar a tus asignados. En Slack: tu perfil → ⋮ → Copiar ID de miembro.</p><div class="copy"><input class="in" id="sid" placeholder="U0123ABCD" value="' + esc(d.staff.slack || '') + '"><button class="btn ghost" id="ssid">Guardar</button></div></div></aside></div></div>' + footer();
+    enlazarTabs();
+    $('#rel').onclick = function () { cargarStaff().catch(fail); };
+    var f = $('#af');
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); f.querySelector('button').disabled = true;
+      API.llamar('staffAgenda', { token: S.token, accion: 'agregar', inicio: inicioDe(f.inicio.value), minutos: f.minutos.value, repetir: f.repetir.value, ruta: f.ruta.value, enlace: f.enlace.value })
+        .then(function (r) { S.staff.agenda = r.agenda; toast('Horarios publicados'); vAgenda(); }).catch(function (e) { fail(e); f.querySelector('button').disabled = false; });
+    };
+    $$('[data-quitar]').forEach(function (b) { b.onclick = function () {
+      if (!confirm(b.getAttribute('data-res') ? 'Este horario ya está reservado. Si lo quitas, la persona tendrá que elegir otro. ¿Continuar?' : '¿Quitar este horario?')) return;
+      API.llamar('staffAgenda', { token: S.token, accion: 'quitar', slot: b.getAttribute('data-quitar') }).then(function (r) { S.staff.agenda = r.agenda; toast('Horario quitado'); vAgenda(); }).catch(fail);
+    }; });
+    $$('[data-ver]').forEach(function (b) { b.onclick = function () { abrirPersona(b.getAttribute('data-ver')); }; });
+    $('#ssid').onclick = function () { API.llamar('staffAgenda', { token: S.token, accion: 'slack', slack: $('#sid').value }).then(function (r) { S.staff.staff.slack = r.slack; toast('ID de Slack guardado'); }).catch(fail); };
   }
 
   function tabla() {
@@ -466,14 +805,17 @@
     var rows = d.candidatos.filter(function (x) {
       if (F.ruta !== 'todas' && x.ruta !== F.ruta) return false;
       if (F.filtro === 'pendientes' && d.pendientes.indexOf(x.id) < 0) return false;
+      if (F.filtro === 'mios' && x.entrenador !== d.staff.id) return false;
+      if (F.filtro === 'contactar' && !(x.activo && x.semaforo.contactoVencido)) return false;
+      if (F.filtro === 'rojo' && !(x.activo && x.semaforo.color === 'rojo')) return false;
       if (F.filtro === 'activos' && (x.certId || !x.activo)) return false;
       if (F.filtro === 'certificados' && !x.certId) return false;
       return !q || (x.nombre + ' ' + x.email).toLowerCase().indexOf(q) >= 0;
-    }).sort(function (a, b) { return b.progreso.aprobadas - a.progreso.aprobadas || b.creado - a.creado; });
+    }).sort(['mios', 'contactar', 'rojo', 'activos'].indexOf(F.filtro) >= 0 ? function (a, b) { return a.semaforo.limite - b.semaforo.limite; } : function (a, b) { return b.progreso.aprobadas - a.progreso.aprobadas || b.creado - a.creado; });
     if (!rows.length) { $('#tbl').innerHTML = '<div class="card empty">' + (F.filtro === 'pendientes' ? '🎉 No hay nada pendiente por revisar.' : 'No hay candidatos con este filtro.') + '</div>'; return; }
-    $('#tbl').innerHTML = '<table class="list"><thead><tr><th>Candidato</th><th>Ruta</th><th>Progreso</th><th>Etapa actual</th><th>Índice</th><th></th></tr></thead><tbody>' + rows.map(function (x) {
+    $('#tbl').innerHTML = '<table class="list"><thead><tr><th>Candidato</th><th>Ruta</th><th>Progreso</th><th>Etapa actual</th><th>Plazo</th><th>Índice</th><th></th></tr></thead><tbody>' + rows.map(function (x) {
       var sit = x.actual ? SIT[x.actual.situacion] : null;
-      return '<tr class="click" data-id="' + esc(x.id) + '"><td><b>' + esc(x.nombre) + '</b>' + (x.activo ? '' : ' <span class="chip grey">inactivo</span>') + '<div class="small muted">' + esc(x.email || x.fuente || x.id) + '</div></td><td>' + (x.ruta === 'tutor' ? 'Tutor' + (x.curso ? ' · ' + esc(d.cursos[x.curso] ? d.cursos[x.curso].nombre : x.curso) : '') : 'Ventas') + '</td><td><span class="minibar"><i style="width:' + x.progreso.pct + '%"></i></span>' + x.progreso.aprobadas + '/' + x.progreso.total + '</td><td>' + (x.certId ? '<span class="chip ok">Certificado</span>' : x.actual ? esc(x.actual.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span>' : '') + (x.banderas.length ? '<div class="flag">⚑ ' + esc(x.banderas.slice(0, 2).join(' · ')) + '</div>' : '') + '</td><td><b>' + (x.indice || '—') + '</b></td><td style="text-align:right">›</td></tr>';
+      return '<tr class="click" data-id="' + esc(x.id) + '"><td><b>' + esc(x.nombre) + '</b>' + (x.activo ? '' : ' <span class="chip grey">inactivo</span>') + '<div class="small muted">' + esc(x.email || x.fuente || x.id) + '</div></td><td>' + (x.ruta === 'tutor' ? 'Tutor' + (x.curso ? ' · ' + esc(d.cursos[x.curso] ? d.cursos[x.curso].nombre : x.curso) : '') : 'Ventas') + '</td><td><span class="minibar"><i style="width:' + x.progreso.pct + '%"></i></span>' + x.progreso.aprobadas + '/' + x.progreso.total + '</td><td>' + (x.certId ? '<span class="chip ok">Certificado</span>' : x.actual ? esc(x.actual.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span>' : '') + (x.banderas.length ? '<div class="flag">⚑ ' + esc(x.banderas.slice(0, 2).join(' · ')) + '</div>' : '') + '</td><td class="nowrap">' + luz(x.semaforo) + ' <span class="small">' + esc(x.semaforo.texto) + '</span>' + (x.activo && x.semaforo.contactoVencido ? '<div><span class="chip warn">📞 Contactar</span></div>' : '') + (x.reserva && x.reserva.inicio > Date.now() ? '<div class="small muted">📅 ' + fecha(x.reserva.inicio, true) + '</div>' : '') + '<div class="small muted">' + esc(x.entrenadorNombre || 'Sin entrenador') + '</div></td><td><b>' + (x.indice || '—') + '</b></td><td style="text-align:right">›</td></tr>';
     }).join('') + '</tbody></table>';
     $$('#tbl tr.click').forEach(function (tr) { tr.onclick = function () { abrirPersona(tr.getAttribute('data-id')); }; });
   }
@@ -501,6 +843,7 @@
     var sims = Object.keys(v.sims).length ? Object.keys(v.sims).map(function (k) { var s = v.sims[k]; return '<span class="chip ' + (s.critico ? 'bad' : s.mejor >= 60 ? 'ok' : 'warn') + '">' + esc(K.sims[k] ? K.sims[k].titulo : k) + ': ' + s.mejor + ' (' + s.intentos + ' int.)' + (s.critico ? ' · línea roja' : '') + '</span>'; }).join(' ') : '<span class="muted small">Sin simulaciones.</span>';
     dr.innerHTML = '<div class="dh"><div style="flex:1"><h2 class="mb0">' + esc(p.nombre) + '</h2><div class="small muted">' + esc(p.id) + ' · ' + esc(p.rutaNombre) + (p.cursoNombre ? ' · ' + esc(p.cursoNombre) : '') + (p.email ? ' · ' + esc(p.email) : '') + '</div></div><button class="btn ghost sm" id="dx">Cerrar</button></div><div class="db">' +
       '<div class="grid g3"><div class="card kpi"><b>' + v.progreso.aprobadas + '/' + v.progreso.total + '</b><span>etapas</span></div><div class="card kpi"><b>' + (v.indice || '—') + '</b><span>Índice Nuvika</span></div><div class="card kpi"><b>' + (v.cert ? esc(v.cert.nivel) : '—') + '</b><span>' + (v.cert ? (v.cert.estado === 'vigente' ? esc(v.cert.id) : 'REVOCADO') : 'certificado') + '</span></div></div>' +
+      seguimientoHtml(v) +
       '<div class="card mt"><h3>Enlace personal</h3><div class="copy"><input class="in" readonly value="' + esc(p.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(p.link) + '">Copiar</button></div><p class="small muted mt mb0">Fuente: ' + esc(p.fuente || '—') + (p.telefono ? ' · Tel: ' + esc(p.telefono) : '') + (p.pais ? ' · ' + esc(p.pais) : '') + '</p></div>' +
       '<h3 class="mt2">Etapas</h3><div class="timeline">' + etapas + '</div>' +
       '<h3 class="mt2">Simuladores</h3><div class="pill-list">' + sims + '</div>' +
@@ -511,6 +854,28 @@
     $$('[data-reset]', dr).forEach(function (b) { b.onclick = function () { if (confirm('¿Reiniciar los intentos de esta etapa?')) ajustar(p.id, { accion: 'reiniciar_intentos', etapa: b.getAttribute('data-reset') }); }; });
     $$('[data-aj]', dr).forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-aj'); if (a === 'revocar' && !confirm('¿Revocar el certificado? La verificación pública lo mostrará como revocado.')) return; ajustar(p.id, { accion: a }); }; });
     $('#snt', dr).onclick = function () { ajustar(p.id, { accion: 'notas', notas: $('#nt', dr).value }, true); };
+    enlazarSeguimiento(dr, p);
+  }
+  function seguimientoHtml(v) {
+    var sg = v.seguimiento, sem = sg.semaforo, p = v.persona, ef = v.examenFinal;
+    var hist = sg.contactos.slice().reverse().map(function (c) { return '<li><div class="small"><b>' + esc(c.tipo) + '</b> · ' + fecha(c.fecha, true) + ' · ' + esc(c.por) + '</div><div>' + esc(c.nota) + '</div></li>'; }).join('');
+    return '<div class="card mt seg-card ' + sem.color + '"><div class="row-sb"><h3 class="mb0">Seguimiento del entrenador</h3><span class="sem-big">' + luz(sem) + ' ' + esc(sem.texto) + '</span></div>' +
+      (sem.color !== 'azul' ? '<div class="semaforo-bar mt"><i style="width:' + sem.usado + '%"></i></div>' : '') +
+      '<div class="grid g3 mt"><div><label class="f">Entrenador asignado</label><select class="in" id="sgE"><option value="">Sin asignar</option>' + v.equipo.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sg.entrenador ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="f">Fecha límite de la ruta</label><input class="in" type="date" id="sgL" value="' + diaInput(sem.limite) + '"></div>' +
+      '<div><label class="f">Próximo contacto</label><input class="in" type="date" id="sgP" value="' + diaInput(sem.proximoContacto) + '"></div></div>' +
+      (sem.contactoVencido ? '<div class="notice warn mt small">📞 Toca contactar a ' + esc(p.nombre.split(' ')[0]) + (sem.ultimoContacto ? '. Último contacto: ' + fecha(sem.ultimoContacto) + '.' : '. Aún no tiene contactos registrados.') + '</div>' : '') +
+      (ef && ef.reserva ? '<div class="notice ok mt small">📅 Examen final reservado: <b>' + esc(hora(ef.reserva.inicio)) + '</b> con ' + esc(ef.reserva.evaluador) + '</div>' : ef && ef.situacion === 'disponible' ? '<div class="notice mt small">Ya puede reservar su examen final' + (ef.horarios.length ? ' (' + ef.horarios.length + ' horarios libres).' : ', pero no hay horarios publicados. Publica en «Mi agenda de examen final».') + '</div>' : '') +
+      '<h3 class="mt2">Registrar avance o contacto</h3><div class="grid g3 lbl-row"><label class="f">Tipo de contacto</label><label class="f">Próximo contacto</label><span></span></div><div class="grid g3"><select class="in" id="sgT"><option value="">Tipo…</option><option>Llamada</option><option>WhatsApp</option><option>Correo</option><option>Sesión</option><option>Otro</option></select><input class="in" type="date" id="sgN" title="Próximo contacto" value="' + diaInput(Date.now() + (S.staff.config.CONTACTO_CADA_DIAS || 3) * 86400000) + '"><button class="btn dark" id="sgR">Registrar</button></div>' +
+      '<textarea class="in mt" id="sgX" placeholder="Qué se habló, cómo va, qué se acordó. La fecha de al lado es el próximo contacto."></textarea>' +
+      (hist ? '<ul class="hist">' + hist + '</ul>' : '<p class="small muted mt mb0">Sin contactos registrados.</p>') + '</div>';
+  }
+  function enlazarSeguimiento(dr, p) {
+    function enviar(q, msg) { q.token = S.token; q.id = p.id; return API.llamar('staffSeguimiento', q).then(function () { toast(msg); return cargarStaff(); }).then(function () { abrirPersona(p.id); }).catch(fail); }
+    $('#sgE', dr).onchange = function () { enviar({ accion: 'asignar', entrenador: this.value }, 'Entrenador asignado'); };
+    $('#sgL', dr).onchange = function () { if (this.value) enviar({ accion: 'plazo', limite: finDeDia(this.value) }, 'Fecha límite actualizada'); };
+    $('#sgP', dr).onchange = function () { if (this.value) enviar({ accion: 'proximo', proximo: nueve(this.value) }, 'Próximo contacto guardado'); };
+    $('#sgR', dr).onclick = function () { this.disabled = true; var b = this; enviar({ accion: 'contacto', tipo: $('#sgT', dr).value, nota: $('#sgX', dr).value, proximo: $('#sgN', dr).value ? nueve($('#sgN', dr).value) : 0 }, 'Contacto registrado').then(function () { b.disabled = false; }); };
   }
 
   function ajustar(id, q, silencio) {

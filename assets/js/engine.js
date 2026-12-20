@@ -78,8 +78,40 @@ var NUEngine = (function () {
         indice: C.indice(p), progreso: C.progreso(p),
         cert: resumenCert(p.certId ? S.cert(p.certId) : null),
         config: { INTENTOS_MAX: conf.INTENTOS_MAX, ESPERA_HORAS: conf.ESPERA_HORAS, MAX_SALIDAS: conf.MAX_SALIDAS },
+        plazo: semaforoPublico(p, t),
+        entrenador: nombreStaff(p.entrenador),
+        examenFinal: examenFinal(p, t),
         recursos: { kitVentas: p.ruta === 'ventas' && /^https:\/\//.test(conf.KIT_VENTAS_URL || '') ? conf.KIT_VENTAS_URL : '', guiaSlack: /^https:\/\//.test(conf.SLACK_GUIA_URL || '') ? conf.SLACK_GUIA_URL : '' }
       };
+    }
+
+    // ------------------------------------------------------------ seguimiento, semáforo y agenda
+    function staffs() { return S.personas().filter(function (x) { return x.rol === 'staff' && x.activo !== false; }); }
+    function nombreStaff(id) { if (!id) return ''; var s = S.persona(id); return s ? s.nombre : ''; }
+    function semaforoPublico(p, t) { var s = C.semaforo(p, t, conf); return { color: s.color, texto: s.texto, limite: s.limite, usado: s.usado, vencido: s.vencido }; }
+    function etapaVivo(p) { return C.ruta(p.ruta).etapas.filter(function (e) { return e.tipo === 'vivo'; })[0]; }
+    function slotLibre(sl, p, t) { return !sl.reservadoPor && sl.inicio > t + 3600000 && (!sl.ruta || sl.ruta === 'todas' || sl.ruta === p.ruta); }
+    /** Examen final: si ya puede reservar, los horarios libres; si reservó, su cita. */
+    function examenFinal(p, t) {
+      var et = etapaVivo(p); if (!et) return null;
+      var sit = C.situacion(p, t, conf).filter(function (x) { return x.id === et.id; })[0];
+      var r = { etapa: et.id, nombre: et.nombre, situacion: sit ? sit.situacion : '', reserva: p.reserva || null, horarios: [] };
+      if (r.reserva && r.reserva.inicio + (r.reserva.minutos || 30) * 60000 < t - 86400000) r.reserva = null;
+      if (sit && sit.situacion === 'disponible' && !r.reserva) {
+        staffs().forEach(function (st) { (st.agenda || []).forEach(function (sl) { if (slotLibre(sl, p, t)) r.horarios.push({ id: sl.id, staff: st.id, evaluador: st.nombre, inicio: sl.inicio, minutos: sl.minutos }); }); });
+        r.horarios.sort(function (a, b) { return a.inicio - b.inicio; });
+      }
+      return r;
+    }
+    function buscarSlot(staffId, slotId) {
+      var st = S.persona(staffId); if (!st || st.rol !== 'staff') throw E('Ese horario ya no existe.');
+      var sl = (st.agenda || []).filter(function (x) { return x.id === slotId; })[0]; if (!sl) throw E('Ese horario ya no existe.');
+      return { st: st, sl: sl };
+    }
+    function liberarReserva(p) {
+      if (!p.reserva) return;
+      try { var b = buscarSlot(p.reserva.staff, p.reserva.slot); if (b.sl.reservadoPor === p.id) { b.sl.reservadoPor = ''; b.sl.reservadoNombre = ''; b.sl.reservadoEn = null; b.sl.avisado = false; S.guardarPersona(b.st); } } catch (e) { }
+      p.reserva = null;
     }
 
     function modulosVista(p) {
@@ -104,6 +136,29 @@ var NUEngine = (function () {
     var A = {};
 
     A.me = function (q) { var p = candidato(q.token); return vista(p); };
+
+    A.reservarExamen = function (q) {
+      var p = candidato(q.token), t = now();
+      var ef = examenFinal(p, t);
+      if (!ef || ef.situacion !== 'disponible') throw E('Primero aprueba las etapas anteriores.');
+      if (ef.reserva) throw E('Ya tienes un horario reservado. Cancélalo para elegir otro.');
+      var b = buscarSlot(q.staff, q.slot);
+      if (!slotLibre(b.sl, p, t)) throw E('Ese horario ya fue tomado. Elige otro.');
+      b.sl.reservadoPor = p.id; b.sl.reservadoNombre = p.nombre; b.sl.reservadoEn = t; b.sl.avisado = false;
+      p.reserva = { staff: b.st.id, slot: b.sl.id, inicio: b.sl.inicio, minutos: b.sl.minutos, enlace: b.sl.enlace || '', evaluador: b.st.nombre, nota: b.sl.nota || '' };
+      S.guardarPersona(b.st); S.guardarPersona(p);
+      S.bitacora({ tipo: 'reserva', persona: p.id, detalle: new Date(b.sl.inicio).toISOString() + ' · ' + b.st.nombre });
+      return { vista: vista(p) };
+    };
+
+    A.cancelarReserva = function (q) {
+      var p = candidato(q.token);
+      if (!p.reserva) throw E('No tienes un horario reservado.');
+      if (p.reserva.inicio < now()) throw E('Esa sesión ya pasó. Escríbele a tu entrenador.');
+      liberarReserva(p); S.guardarPersona(p);
+      S.bitacora({ tipo: 'reserva_cancelada', persona: p.id, detalle: 'por el candidato' });
+      return { vista: vista(p) };
+    };
 
     A.modulo = function (q) {
       var p = candidato(q.token);
@@ -267,10 +322,13 @@ var NUEngine = (function () {
         Object.keys(p.estado.sims || {}).forEach(function (k) { if (p.estado.sims[k].critico) banderas.push('línea roja en ' + k); });
         return { id: p.id, nombre: p.nombre, email: p.email || '', ruta: p.ruta, curso: p.curso || '', fuente: p.fuente || '', creado: p.creado, activo: p.activo !== false,
           progreso: C.progreso(p), indice: C.indice(p), actual: actual ? { id: actual.id, nombre: actual.nombre, situacion: actual.situacion } : null,
-          certId: p.certId || '', banderas: banderas, link: link(p) };
+          certId: p.certId || '', banderas: banderas, link: link(p),
+          entrenador: p.entrenador || '', semaforo: C.semaforo(p, t, conf), reserva: p.reserva || null };
       });
+      var nombres = {}; var equipo = staffs().map(function (x) { nombres[x.id] = x.nombre; return { id: x.id, nombre: x.nombre }; });
+      lista.forEach(function (x) { x.entrenadorNombre = nombres[x.entrenador] || ''; });
       var pendientes = lista.filter(function (x) { return x.actual && (x.actual.situacion === 'en_revision' || (x.actual.situacion === 'disponible' && C.etapa(x.ruta, x.actual.id).tipo === 'vivo')); });
-      return { staff: { nombre: yo.nombre }, candidatos: lista, pendientes: pendientes.map(function (x) { return x.id; }), rutas: C.RUTAS, rubricas: C.RUBRICAS, cursos: C.CURSOS };
+      return { staff: { id: yo.id, nombre: yo.nombre, slack: yo.slack || '' }, equipo: equipo, agenda: agendaDe(yo, t), config: { PLAZO_DIAS_TUTOR: conf.PLAZO_DIAS_TUTOR, PLAZO_DIAS_VENTAS: conf.PLAZO_DIAS_VENTAS, CONTACTO_CADA_DIAS: conf.CONTACTO_CADA_DIAS }, candidatos: lista, pendientes: pendientes.map(function (x) { return x.id; }), rutas: C.RUTAS, rubricas: C.RUBRICAS, cursos: C.CURSOS };
     };
 
     A.staffPersona = function (q) {
@@ -281,6 +339,8 @@ var NUEngine = (function () {
       v.intentos = S.intentosDe(p.id).map(function (i) { return { id: i.id, etapa: i.etapa, inicio: i.inicio, fin: i.fin || null, puntaje: i.puntaje != null ? i.puntaje : null, aprobado: !!i.aprobado, banderas: i.banderas || [], duracion: i.duracion || null, salidas: i.salidas || 0, enviado: !!i.enviado }; });
       v.entregas = S.entregasDe(p.id);
       v.estadoEtapas = p.estado.etapas;
+      v.seguimiento = { entrenador: p.entrenador || '', contactos: (p.seguimiento && p.seguimiento.contactos) || [], semaforo: C.semaforo(p, now(), conf) };
+      v.equipo = staffs().map(function (x) { return { id: x.id, nombre: x.nombre }; });
       return v;
     };
 
@@ -321,7 +381,7 @@ var NUEngine = (function () {
         var st = p.estado.etapas[q.etapa]; if (!st) throw E('Etapa no válida.');
         st.intentos = 0; if (st.estado === 'reprobada') { st.estado = 'pendiente'; st.ultimo = null; }
         var et = C.etapa(p.ruta, q.etapa); if (et.tipo === 'simulador') et.sims.forEach(function (id) { if (p.estado.sims[id]) p.estado.sims[id].intentos = 0; });
-      } else if (acc === 'desactivar') p.activo = false;
+      } else if (acc === 'desactivar') { p.activo = false; liberarReserva(p); }
       else if (acc === 'activar') p.activo = true;
       else if (acc === 'revocar' || acc === 'restituir') {
         var c = p.certId && S.cert(p.certId); if (!c) throw E('No tiene certificado.');
@@ -331,6 +391,255 @@ var NUEngine = (function () {
       S.guardarPersona(p);
       S.bitacora({ tipo: 'ajuste', persona: p.id, detalle: acc + (q.etapa ? ' · ' + q.etapa : '') + ' · ' + yo.nombre });
       return { ok: true };
+    };
+
+    function agendaDe(st, t) {
+      return (st.agenda || []).filter(function (sl) { return sl.inicio + (sl.minutos || 30) * 60000 > t - 7 * 86400000; })
+        .sort(function (a, b) { return a.inicio - b.inicio; })
+        .map(function (sl) { return { id: sl.id, inicio: sl.inicio, minutos: sl.minutos, enlace: sl.enlace || '', ruta: sl.ruta || 'todas', nota: sl.nota || '', reservadoPor: sl.reservadoPor || '', reservadoNombre: sl.reservadoNombre || '', pasado: sl.inicio < t }; });
+    }
+
+    /** El entrenador registra el avance: asignación, contactos, plazo y próximo contacto. */
+    A.staffSeguimiento = function (q) {
+      var yo = staff(q.token), t = now();
+      var p = S.persona(q.id); if (!p || p.rol !== 'candidato') throw E('No existe.');
+      var sg = p.seguimiento || (p.seguimiento = { contactos: [] }); sg.contactos = sg.contactos || [];
+      var acc = q.accion, det = '';
+      if (acc === 'asignar') {
+        if (q.entrenador) { var en = S.persona(q.entrenador); if (!en || en.rol !== 'staff') throw E('Entrenador no válido.'); }
+        p.entrenador = q.entrenador || ''; sg.avisos = {}; det = nombreStaff(p.entrenador) || 'sin entrenador';
+      } else if (acc === 'contacto') {
+        var tipos = ['Llamada', 'WhatsApp', 'Correo', 'Sesión', 'Otro'];
+        if (tipos.indexOf(q.tipo) < 0) throw E('Elige el tipo de contacto.');
+        var nota = String(q.nota || '').trim().slice(0, 1500); if (!nota) throw E('Escribe qué se habló o acordó.');
+        sg.contactos.push({ fecha: t, tipo: q.tipo, nota: nota, por: yo.nombre });
+        sg.proximoContacto = Number(q.proximo) > t ? Number(q.proximo) : null;
+        det = q.tipo;
+      } else if (acc === 'plazo') {
+        var lim = Number(q.limite); if (!(lim > 0)) throw E('Elige una fecha límite.');
+        sg.limite = lim; sg.avisos = {}; det = new Date(lim).toISOString().slice(0, 10);
+      } else if (acc === 'proximo') {
+        var px = Number(q.proximo); if (!(px > 0)) throw E('Elige la fecha del próximo contacto.');
+        sg.proximoContacto = px; det = new Date(px).toISOString().slice(0, 10);
+      } else throw E('Acción no válida.');
+      S.guardarPersona(p);
+      S.bitacora({ tipo: 'seguimiento', persona: p.id, detalle: acc + ' · ' + det + ' · ' + yo.nombre });
+      return { ok: true, semaforo: C.semaforo(p, t, conf) };
+    };
+
+    /** El evaluador final publica sus horarios; los candidatos los reservan desde su panel. */
+    A.staffAgenda = function (q) {
+      var yo = staff(q.token), t = now();
+      yo.agenda = yo.agenda || [];
+      if (q.accion === 'agregar') {
+        var ini = Number(q.inicio), min = Number(q.minutos) || 30, rep = Math.min(12, Math.max(1, Number(q.repetir) || 1));
+        if (!(ini > t)) throw E('Elige una fecha y hora futuras.');
+        if (min < 10 || min > 180) throw E('La duración debe estar entre 10 y 180 minutos.');
+        var enlace = String(q.enlace || '').trim(); if (enlace && !/^https:\/\//.test(enlace)) throw E('El enlace de la reunión debe empezar por https://');
+        for (var i = 0; i < rep; i++) {
+          var a = ini + i * min * 60000;
+          var choca = yo.agenda.some(function (sl) { return a < sl.inicio + sl.minutos * 60000 && sl.inicio < a + min * 60000; });
+          if (choca) throw E('Ese horario se cruza con otro que ya publicaste.');
+          yo.agenda.push({ id: C.token(8), inicio: a, minutos: min, enlace: enlace, ruta: ['tutor', 'ventas'].indexOf(q.ruta) >= 0 ? q.ruta : 'todas', nota: String(q.nota || '').slice(0, 300), reservadoPor: '' });
+        }
+        S.bitacora({ tipo: 'agenda', persona: yo.id, detalle: 'agrega ' + rep + ' horario(s)' });
+      } else if (q.accion === 'quitar') {
+        var sl = yo.agenda.filter(function (x) { return x.id === q.slot; })[0]; if (!sl) throw E('Ese horario ya no existe.');
+        if (sl.reservadoPor) { var c = S.persona(sl.reservadoPor); if (c && c.reserva && c.reserva.slot === sl.id) { c.reserva = null; S.guardarPersona(c); } }
+        yo.agenda = yo.agenda.filter(function (x) { return x.id !== q.slot; });
+        S.bitacora({ tipo: 'agenda', persona: yo.id, detalle: 'quita horario' + (sl.reservadoPor ? ' reservado por ' + sl.reservadoPor : '') });
+      } else if (q.accion === 'slack') {
+        var sid = String(q.slack || '').trim(); if (sid && !/^[UW][A-Z0-9]{6,}$/.test(sid)) throw E('El ID de Slack empieza por U y tiene letras mayúsculas y números (Perfil → ⋮ → Copiar ID de miembro).');
+        yo.slack = sid;
+      } else if (q.accion !== 'ver') throw E('Acción no válida.');
+      S.guardarPersona(yo);
+      return { agenda: agendaDe(yo, t), slack: yo.slack || '' };
+    };
+
+    // ------------------------------------------------------------ hoja Seguimiento (postulantes)
+    var FASES_MANUALES = ['1 · Postulado', '1a · Por contactar', '1b · En entrevista', 'Descartado'];
+    var SLACK_ESTADOS = ['', 'Pendiente', 'Solicitado', 'Listo', 'No aplica'];
+    var TIPOS_CONTACTO = ['Llamada', 'WhatsApp', 'Correo', 'Sesión', 'Otro'];
+    var COLOR_TXT = { verde: '🟢 Verde', amarillo: '🟡 Amarillo', rojo: '🔴 Rojo', azul: '🔵 Certificado', gris: '⚪ Sin pendientes' };
+    function hojaSeg() { if (!S.seguimiento) throw E('La hoja Seguimiento no está conectada en este servidor. Actualiza el código de Apps Script.'); return S.seguimiento(); }
+    function filaSeg(clave) { var r = hojaSeg().filter(function (x) { return x.Clave === clave; })[0]; if (!r) throw E('Ese postulante ya no está en la hoja Seguimiento.'); return r; }
+    function procDe(r) { try { var o = JSON.parse(r.Proceso || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+    function txt(ms, conHora) {
+      if (!ms) return ''; var d = new Date(ms), z = function (n) { return ('0' + n).slice(-2); };
+      return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + (conHora ? ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) : '');
+    }
+    function procVista(pr, r, t) {
+      return {
+        responsable: pr.responsable || '', decision: pr.decision || null, contactos: (pr.contactos || []).slice(-30), entrevista: pr.entrevista || null,
+        tareas: (pr.tareas || []).slice(-40), proximoContacto: pr.proximoContacto || null, descarte: pr.descarte || null,
+        semaforo: C.semaforoPostulante(pr, r.Fase || '1 · Postulado', r['Fecha postulación'], t, conf)
+      };
+    }
+    function postulanteVista(r, porId, nombres, t) {
+      var p = r['ID plataforma'] ? porId[r['ID plataforma']] : null, pr = procDe(r);
+      return {
+        clave: r.Clave, nombre: r.Nombre || '', rol: r.Rol || '', email: r.Email || '', telefono: String(r['Teléfono'] || ''), pais: r['País'] || '', ciudad: r.Ciudad || '',
+        puntaje: r.Puntaje === '' ? null : r.Puntaje, prioridad: r.Prioridad || '', estadoPostulacion: r['Estado postulación'] || '', fecha: r['Fecha postulación'] || '',
+        fase: r.Fase || '1 · Postulado', slack: r.Slack || '', notas: r.Notas || '', origen: /^https:\/\//.test(r.Origen || '') ? r.Origen : '', actualizado: r.Actualizado || '',
+        idPlataforma: r['ID plataforma'] || '',
+        proceso: p ? null : Object.assign(procVista(pr, r, t), { responsableNombre: nombres[pr.responsable] || '', entrevistadorNombre: pr.entrevista ? nombres[pr.entrevista.entrevistador] || pr.entrevista.entrevistadorNombre || '' : '' }),
+        plataforma: p ? { id: p.id, progreso: C.progreso(p), semaforo: C.semaforo(p, t, conf), entrenador: nombres[p.entrenador] || '', certId: p.certId || '', activo: p.activo !== false } : null
+      };
+    }
+    /** Columnas legibles de la hoja a partir del proceso (las lee también quien abre el Excel). */
+    function columnasProceso(pr, fase, r, t) {
+      pr.contactos = (pr.contactos || []).slice(-50); pr.tareas = (pr.tareas || []).slice(-60);
+      var sem = C.semaforoPostulante(pr, fase, r['Fecha postulación'], t, conf);
+      var en = pr.entrevista;
+      return {
+        Proceso: JSON.stringify(pr), Fase: fase,
+        Entrenador: pr.responsable ? nombreStaff(pr.responsable) || '' : 'Sin asignar',
+        'Semáforo': sem ? COLOR_TXT[sem.color] + (sem.actividad ? ' · ' + sem.actividad + ' · ' + sem.texto : '') : (fase === 'Descartado' ? '—' : ''),
+        'Fecha límite': sem && sem.limite ? txt(sem.limite, true) : '',
+        'Próximo contacto': pr.proximoContacto ? txt(pr.proximoContacto) : '',
+        Entrevista: en ? txt(en.inicio, true) + ' · ' + (en.entrevistadorNombre || '') + (en.resultado ? ' · ' + (en.resultado === 'aprobado' ? 'Aprobó' : 'No aprobó') : '') : '',
+        'Decisión': pr.descarte ? 'Descartado · ' + pr.descarte.motivo : en && en.resultado === 'aprobado' ? 'Aprobado en entrevista' : pr.decision ? (pr.decision.contactar ? 'Contactar' : 'No contactar') : ''
+      };
+    }
+
+    A.staffPostulantes = function (q) {
+      staff(q.token); var t = now();
+      var porId = {}, nombres = {};
+      S.personas().forEach(function (x) { porId[x.id] = x; if (x.rol === 'staff') nombres[x.id] = x.nombre; });
+      var filas = hojaSeg().filter(function (r) { return r.Clave && r.Nombre; }).map(function (r) { return postulanteVista(r, porId, nombres, t); });
+      return { postulantes: filas, fasesManuales: FASES_MANUALES, slackEstados: SLACK_ESTADOS.slice(1), cursos: C.CURSOS, tiposContacto: TIPOS_CONTACTO, config: { DECIDIR_DIAS: conf.DECIDIR_DIAS, CONTACTAR_DIAS: conf.CONTACTAR_DIAS } };
+    };
+
+    A.staffPostulante = function (q) {
+      var yo = staff(q.token);
+      var r = filaSeg(q.clave);
+      var c = {}, d = q.cambios || {};
+      if (d.notas != null) c.Notas = String(d.notas).slice(0, 3000);
+      if (d.slack != null) { if (SLACK_ESTADOS.indexOf(d.slack) < 0) throw E('Estado de Slack no válido.'); c.Slack = d.slack; if (d.slack === 'Listo' && r['ID plataforma']) c.Fase = '6 · Activo'; }
+      if (d.fase != null) {
+        if (r['ID plataforma']) throw E('La fase de quien ya está en la plataforma se calcula sola con su avance.');
+        if (FASES_MANUALES.indexOf(d.fase) < 0) throw E('Fase no válida.'); c.Fase = d.fase;
+      }
+      if (!Object.keys(c).length) throw E('No hay cambios.');
+      S.guardarSeguimiento(q.clave, c);
+      S.bitacora({ tipo: 'seguimiento_hoja', persona: r['ID plataforma'] || r.Nombre, detalle: Object.keys(c).join(', ') + ' · ' + yo.nombre });
+      return { ok: true };
+    };
+
+    function staffValido(id, msg) { if (!id) return ''; var s = S.persona(id); if (!s || s.rol !== 'staff') throw E(msg || 'Persona del equipo no válida.'); return s.id; }
+    function cerrarTareas(pr, tipo, t) { (pr.tareas || []).forEach(function (x) { if (!x.hecha && (!tipo || x.tipo === tipo)) x.hecha = t; }); }
+
+    /** Crea su ruta en la plataforma desde la fila del postulante y deja el ID en la hoja. */
+    function invitarDesdeFila(yo, r, q, extra) {
+      if (r['ID plataforma'] && S.persona(r['ID plataforma'])) throw E('Ya tiene ruta en la plataforma (' + r['ID plataforma'] + ').');
+      var ruta = q.ruta === 'ventas' ? 'ventas' : 'tutor';
+      if (ruta === 'tutor' && !C.CURSOS[q.curso]) throw E('Elige el curso que dictará.');
+      var lim = Number(q.limite) || 0; if (lim && lim < now()) throw E('La fecha límite de la ruta ya pasó.');
+      var p = nuevaPersona({ nombre: r.Nombre, email: r.Email, telefono: String(r['Teléfono'] || ''), pais: r['País'] || '', ruta: ruta, curso: ruta === 'tutor' ? q.curso : '', fuente: 'Seguimiento · ' + (r.Rol || 'postulación') + ' · invitado por ' + yo.nombre });
+      p.claveSeguimiento = r.Clave;
+      if (q.entrenador) { var en = S.persona(q.entrenador); if (en && en.rol === 'staff') p.entrenador = en.id; }
+      var pr = procDe(r);
+      p.seguimiento = { contactos: (pr.contactos || []).slice(), limite: lim || null };
+      S.guardarPersona(p);
+      var cols = Object.assign({ 'ID plataforma': p.id, Fase: '2 · En formación', 'Etapa actual': C.ruta(ruta).etapas[0].nombre + ' · disponible', Progreso: '0/' + C.ruta(ruta).etapas.length }, extra || {});
+      var sem = C.semaforo(p, now(), conf);
+      cols['Semáforo'] = COLOR_TXT[sem.color] + ' · ' + sem.texto; cols['Fecha límite'] = txt(sem.limite);
+      cols.Entrenador = p.entrenador ? nombreStaff(p.entrenador) : 'Sin asignar';
+      S.guardarSeguimiento(r.Clave, cols);
+      return { id: p.id, link: link(p) };
+    }
+    A.staffPostulanteInvitar = function (q) {
+      var yo = staff(q.token);
+      return invitarDesdeFila(yo, filaSeg(q.clave), q);
+    };
+
+    /**
+     * Flujo antes de la plataforma: decidir si se contacta, registrar contactos, agendar la
+     * entrevista inicial, aprobar o no, y actividades con fecha límite (semáforo).
+     */
+    A.staffPostulanteAccion = function (q) {
+      var yo = staff(q.token), t = now();
+      var r = filaSeg(q.clave);
+      if (r['ID plataforma'] && S.persona(r['ID plataforma'])) throw E('Ya está en la plataforma: su seguimiento sigue en su ficha.');
+      var pr = procDe(r), fase = r.Fase || '1 · Postulado', acc = q.accion, det = acc, extra = {}, res = {};
+      pr.tareas = pr.tareas || []; pr.contactos = pr.contactos || [];
+      function tarea(nombre, limite, tipo) { var x = { id: C.token(6), nombre: nombre, limite: limite, tipo: tipo || '', creada: t, por: yo.nombre, hecha: 0 }; pr.tareas.push(x); return x; }
+      function motivo() { var m = String(q.motivo || '').trim().slice(0, 500); if (!m) throw E('Escribe el motivo: queda en la hoja para el equipo.'); return m; }
+      if (acc === 'contactar') {
+        if (fase !== '1 · Postulado') throw E('Esta decisión se toma cuando la persona está en «Postulado».');
+        var lim = Number(q.limite) || (t + conf.CONTACTAR_DIAS * C.DIA); if (lim < t) throw E('La fecha para contactarlo ya pasó.');
+        pr.responsable = staffValido(q.responsable || yo.id, 'Responsable no válido.');
+        pr.decision = { contactar: true, por: yo.nombre, fecha: t };
+        cerrarTareas(pr, 'contacto', t); tarea('Primer contacto', lim, 'contacto');
+        fase = '1a · Por contactar'; det = 'contactar · responsable ' + nombreStaff(pr.responsable);
+      } else if (acc === 'descartar') {
+        if (fase === 'Descartado') throw E('Ya está descartado.');
+        var m = motivo();
+        if (fase === '1 · Postulado' && !pr.decision) pr.decision = { contactar: false, por: yo.nombre, fecha: t, motivo: m };
+        pr.descarte = { motivo: m, por: yo.nombre, fecha: t, desde: fase };
+        cerrarTareas(pr, '', t); pr.proximoContacto = null;
+        fase = 'Descartado'; det = 'descartado · ' + m;
+      } else if (acc === 'reabrir') {
+        if (fase !== 'Descartado') throw E('Solo se reabre a alguien descartado.');
+        var vuelve = pr.descarte && pr.descarte.desde && FASES_MANUALES.indexOf(pr.descarte.desde) >= 0 && pr.descarte.desde !== 'Descartado' ? pr.descarte.desde : '1 · Postulado';
+        if (vuelve === '1 · Postulado') pr.decision = null;
+        if (vuelve === '1b · En entrevista' && pr.entrevista) pr.entrevista.resultado = '';
+        if (vuelve !== '1 · Postulado') tarea(vuelve === '1b · En entrevista' ? 'Reagendar la entrevista' : 'Primer contacto', t + conf.CONTACTAR_DIAS * C.DIA, 'contacto');
+        pr.historial = (pr.historial || []).concat([{ descarte: pr.descarte, reabierto: t, por: yo.nombre }]).slice(-10);
+        pr.descarte = null; fase = vuelve; det = 'reabre en ' + vuelve;
+      } else if (acc === 'contacto') {
+        if (TIPOS_CONTACTO.indexOf(q.tipo) < 0) throw E('Elige el tipo de contacto.');
+        var nota = String(q.nota || '').trim().slice(0, 1500); if (!nota) throw E('Escribe qué se habló o acordó.');
+        pr.contactos.push({ fecha: t, tipo: q.tipo, nota: nota, por: yo.nombre });
+        pr.proximoContacto = Number(q.proximo) > t ? Number(q.proximo) : null;
+        cerrarTareas(pr, 'contacto', t);
+        if (fase === '1 · Postulado') { pr.decision = pr.decision || { contactar: true, por: yo.nombre, fecha: t }; pr.responsable = pr.responsable || yo.id; fase = '1a · Por contactar'; }
+        det = 'contacto ' + q.tipo;
+      } else if (acc === 'entrevista') {
+        if (fase === 'Descartado') throw E('Reábrelo antes de agendar la entrevista.');
+        var ini = Number(q.inicio); if (!(ini > t - 3600000)) throw E('Elige la fecha y hora de la entrevista (no puede ser en el pasado).');
+        var ev = staffValido(q.entrevistador || yo.id, 'Entrevistador no válido.');
+        var enlace = String(q.enlace || '').trim(); if (enlace && !/^https:\/\//.test(enlace)) throw E('El enlace de la reunión debe empezar por https://');
+        pr.entrevista = { inicio: ini, entrevistador: ev, entrevistadorNombre: nombreStaff(ev), enlace: enlace, nota: String(q.nota || '').slice(0, 300), por: yo.nombre, agendada: t, resultado: '' };
+        pr.decision = pr.decision || { contactar: true, por: yo.nombre, fecha: t }; pr.responsable = pr.responsable || yo.id;
+        cerrarTareas(pr, 'contacto', t); cerrarTareas(pr, 'entrevista', t);
+        tarea('Entrevista inicial', ini, 'entrevista');
+        pr.avisos = pr.avisos || {}; delete pr.avisos.entrevista;
+        fase = '1b · En entrevista'; det = 'entrevista ' + txt(ini, true) + ' con ' + nombreStaff(ev);
+      } else if (acc === 'resultado') {
+        if (fase !== '1b · En entrevista' || !pr.entrevista) throw E('Primero agenda la entrevista inicial.');
+        cerrarTareas(pr, 'entrevista', t);
+        pr.entrevista.fechaResultado = t; pr.entrevista.notaResultado = String(q.nota || '').slice(0, 1500); pr.entrevista.resultadoPor = yo.nombre;
+        if (q.aprobado === true || q.aprobado === 'si') {
+          pr.entrevista.resultado = 'aprobado'; pr.proximoContacto = null;
+          var cols = columnasProceso(pr, '2 · En formación', r, t);
+          delete cols.Fase; delete cols['Semáforo']; delete cols['Fecha límite']; delete cols.Entrenador;
+          res = invitarDesdeFila(yo, r, q, cols);
+          S.bitacora({ tipo: 'postulante', persona: res.id, detalle: 'aprobado en entrevista · ' + yo.nombre });
+          return Object.assign({ ok: true }, res);
+        }
+        pr.entrevista.resultado = 'no_aprobado';
+        var mot = motivo();
+        pr.descarte = { motivo: 'No aprobó la entrevista · ' + mot, por: yo.nombre, fecha: t, desde: '1b · En entrevista' };
+        cerrarTareas(pr, '', t); pr.proximoContacto = null;
+        fase = 'Descartado'; det = 'no aprobó la entrevista';
+      } else if (acc === 'tarea') {
+        if (fase === 'Descartado') throw E('Reábrelo antes de asignarle actividades.');
+        var nom = String(q.nombre || '').trim().slice(0, 120); if (!nom) throw E('Escribe la actividad.');
+        var lt = Number(q.limite); if (!(lt > t)) throw E('La fecha límite debe ser futura.');
+        tarea(nom, lt, ''); det = 'actividad ' + nom;
+      } else if (acc === 'tareaHecha' || acc === 'tareaQuitar') {
+        var x = pr.tareas.filter(function (y) { return y.id === q.id; })[0]; if (!x) throw E('Esa actividad ya no existe.');
+        if (acc === 'tareaHecha') { x.hecha = x.hecha ? 0 : t; det = (x.hecha ? 'hecha ' : 'pendiente ') + x.nombre; }
+        else { pr.tareas = pr.tareas.filter(function (y) { return y !== x; }); det = 'quita ' + x.nombre; }
+      } else if (acc === 'responsable') {
+        pr.responsable = staffValido(q.responsable, 'Responsable no válido.'); pr.avisos = {}; det = 'responsable ' + (nombreStaff(pr.responsable) || 'ninguno');
+      } else throw E('Acción no válida.');
+      S.guardarSeguimiento(r.Clave, columnasProceso(pr, fase, r, t));
+      S.bitacora({ tipo: 'postulante', persona: r.Nombre, detalle: det + ' · ' + yo.nombre });
+      r.Proceso = JSON.stringify(pr); r.Fase = fase;
+      var nombres = {}; S.personas().forEach(function (y) { if (y.rol === 'staff') nombres[y.id] = y.nombre; });
+      return { ok: true, postulante: postulanteVista(r, {}, nombres, t) };
     };
 
     function nuevaPersona(d) {

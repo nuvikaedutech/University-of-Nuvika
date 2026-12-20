@@ -9,7 +9,7 @@ var NUApi = (function () {
   'use strict';
   var cfg = window.NU_CONFIG || {};
   var DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(cfg.API_URL || '');
-  var KEY = 'nu2_demo_v2';
+  var KEY = 'nu2_demo_v5';
   var engine = null;
 
   // ------------------------------------------------------------ almacén local (demo)
@@ -32,6 +32,8 @@ var NUApi = (function () {
     entregasDe: function (pid) { return Object.keys(db.entregas).map(function (k) { return db.entregas[k]; }).filter(function (e) { return e.personaId === pid; }).map(NUCore.clone); },
     guardarCert: function (c) { db.certs[c.id] = NUCore.clone(c); persistir(); },
     cert: function (id) { return db.certs[id] ? NUCore.clone(db.certs[id]) : null; },
+    seguimiento: function () { return (db.seg || []).map(NUCore.clone); },
+    guardarSeguimiento: function (clave, c) { var r = (db.seg || []).filter(function (x) { return x.Clave === clave; })[0]; if (!r) throw new Error('No existe.'); for (var k in c) r[k] = c[k]; r.Actualizado = new Date().toISOString().slice(0, 16).replace('T', ' '); persistir(); },
     bitacora: function (ev) { ev.fecha = Date.now(); db.log.push(ev); if (db.log.length > 500) db.log.shift(); persistir(); }
   };
 
@@ -70,6 +72,50 @@ var NUApi = (function () {
         db.certs[c.id] = c; p.certId = c.id;
       }
     });
+    // Seguimiento, semáforo y agenda de ejemplo
+    var D = 864e5, ahora = Date.now();
+    var ev = persona('S-EV01', 'ej-evaluadora', 'staff', 'Laura Pineda (evaluadora, ejemplo)');
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    ev.agenda = [];
+    [[1, 10], [1, 11], [2, 15], [3, 9]].forEach(function (x, i) { ev.agenda.push({ id: 'SL-EJ' + i, inicio: hoy.getTime() + x[0] * D + x[1] * 3600e3, minutos: 30, enlace: 'https://meet.google.com/ejemplo-nuvika', ruta: 'todas', nota: '', reservadoPor: '' }); });
+    db.personas['S-DEMO'].agenda = [{ id: 'SL-DEMO1', inicio: hoy.getTime() + 2 * D + 17 * 3600e3, minutos: 30, enlace: 'https://meet.google.com/ejemplo-demo', ruta: 'todas', nota: '', reservadoPor: '' }];
+    var seg = { 'T-EJ01': [3, 'S-DEMO', 1], 'T-EJ02': [12, 'S-DEMO', 5], 'V-EJ01': [6, 'S-EV01', 1], 'V-EJ02': [11, 'S-DEMO', 4], 'T-DEMO': [0, 'S-DEMO', 0], 'V-DEMO': [0, 'S-DEMO', 0] };
+    Object.keys(seg).forEach(function (id) {
+      var p = db.personas[id], x = seg[id]; p.creado = ahora - x[0] * D; p.entrenador = x[1];
+      p.seguimiento = { contactos: x[2] ? [{ fecha: ahora - x[2] * D, tipo: 'WhatsApp', nota: 'Le recordé la siguiente etapa y confirmó que avanza esta semana.', por: 'Entrenador demo' }] : [] };
+    });
+    // Hoja Seguimiento de ejemplo: postulantes que aún no entran y personas ya en la plataforma
+    var dia = function (n) { return new Date(ahora - n * D).toISOString().slice(0, 10); };
+    function fila(rol, nombre, email, tel, pais, ciudad, puntaje, prioridad, estado, fase, idp, slack, notas, n) {
+      return { Clave: rol.toLowerCase() + ':' + email, 'Fecha postulación': dia(n), Rol: rol, Nombre: nombre, Email: email, 'Teléfono': tel, 'País': pais, Ciudad: ciudad, Puntaje: puntaje, Prioridad: prioridad,
+        'Estado postulación': estado, Fase: fase, 'ID plataforma': idp || '', Slack: slack, Notas: notas || '', Actualizado: dia(0), Origen: '' };
+    }
+    db.seg = [
+      fila('Tutor', 'Mariana López (ejemplo)', 'mariana@ejemplo.com', '+57 300 000 0001', 'Colombia', 'Bogotá', 92, 'Alta', 'Nuevo', '1 · Postulado', '', 'Pendiente', '', 0),
+      fila('Tutor', 'Santiago Pérez (ejemplo)', 'santiago@ejemplo.com', '+52 55 0000 0002', 'México', 'CDMX', 81, 'Media', 'Nuevo', '1 · Postulado', '', 'Pendiente', '', 1),
+      fila('Ventas', 'Lucía Fernández (ejemplo)', 'lucia@ejemplo.com', '+51 900 000 003', 'Perú', 'Lima', 88, 'Alta', 'Entrevista', '1b · En entrevista', '', 'Pendiente', 'Entrevista el jueves 10 a. m.', 2),
+      fila('Promotor', 'Andrés Gil (ejemplo)', 'andres@ejemplo.com', '+57 300 000 0004', 'Colombia', 'Medellín', 70, 'Media', 'Nuevo', '1 · Postulado', '', 'No aplica', '', 3),
+      fila('Tutor', 'Paula Restrepo (ejemplo)', 'paula@ejemplo.com', '+56 9 0000 0005', 'Chile', 'Santiago', 55, 'Baja', 'Rechazado', 'Descartado', '', 'No aplica', 'No tiene disponibilidad en vacaciones.', 5),
+      fila('Tutor', 'Valeria Ríos (ejemplo)', 'valeria@ejemplo.com', '', 'Colombia', 'Cali', 90, 'Alta', 'Aprobado', '3 · Espera revisión o sesión', 'T-EJ01', 'Pendiente', '', 6),
+      fila('Tutor', 'Daniel Mora (ejemplo)', 'daniel@ejemplo.com', '', 'Ecuador', 'Quito', 84, 'Media', 'Aprobado', '2 · En formación', 'T-EJ02', 'Pendiente', '', 12),
+      fila('Tutor', 'Camila Duarte (ejemplo)', 'camila@ejemplo.com', '', 'Colombia', 'Bogotá', 97, 'Alta', 'Aprobado', '5 · Credenciales de Slack solicitadas', 'T-EJ03', 'Solicitado', '', 20),
+      fila('Ventas', 'Andrea Quintero (ejemplo)', 'andrea@ejemplo.com', '', 'Colombia', 'Barranquilla', 86, 'Alta', 'Aprobado', '3 · Espera revisión o sesión', 'V-EJ01', 'Pendiente', '', 7),
+      fila('Ventas', 'Felipe Garzón (ejemplo)', 'felipe@ejemplo.com', '', 'Venezuela', 'Caracas', 79, 'Media', 'Aprobado', '2 · En formación', 'V-EJ02', 'Pendiente', '', 11),
+      fila('Tutor', 'Jorge Salas (ejemplo)', 'jorge@ejemplo.com', '+57 300 000 0011', 'Colombia', 'Pereira', 85, 'Alta', 'Nuevo', '1a · Por contactar', '', 'Pendiente', '', 4),
+      fila('Ventas', 'Natalia Vega (ejemplo)', 'natalia@ejemplo.com', '+56 9 0000 0012', 'Chile', 'Valparaíso', 83, 'Alta', 'Nuevo', '1a · Por contactar', '', 'Pendiente', '', 1)
+    ];
+    // Proceso antes de la plataforma (columna «Proceso» de la hoja)
+    var H = 3600000, manana10 = new Date(ahora + D); manana10.setHours(10, 0, 0, 0);
+    function proc(clave, pr) { db.seg.filter(function (r) { return r.Clave === clave; })[0].Proceso = JSON.stringify(pr); }
+    proc('ventas:lucia@ejemplo.com', { responsable: 'S-DEMO', decision: { contactar: true, por: 'Entrenador demo', fecha: ahora - 2 * D },
+      contactos: [{ fecha: ahora - 2 * D + 3 * H, tipo: 'WhatsApp', nota: 'Respondió rápido. Tiene experiencia en ventas educativas; agendamos entrevista.', por: 'Entrenador demo' }],
+      entrevista: { inicio: manana10.getTime(), entrevistador: 'S-EV01', entrevistadorNombre: 'Laura Pineda (evaluadora, ejemplo)', enlace: 'https://meet.google.com/abc-defg-hij', por: 'Entrenador demo', agendada: ahora - D, resultado: '' },
+      tareas: [{ id: 'dl1', nombre: 'Primer contacto', limite: ahora - D, tipo: 'contacto', creada: ahora - 2 * D, por: 'Entrenador demo', hecha: ahora - 2 * D + 3 * H }, { id: 'dl2', nombre: 'Entrevista inicial', limite: manana10.getTime(), tipo: 'entrevista', creada: ahora - D, por: 'Entrenador demo', hecha: 0 }] });
+    proc('tutor:jorge@ejemplo.com', { responsable: 'S-DEMO', decision: { contactar: true, por: 'Entrenador demo', fecha: ahora - 3 * D },
+      tareas: [{ id: 'dj1', nombre: 'Primer contacto', limite: ahora - 5 * H, tipo: 'contacto', creada: ahora - 3 * D, por: 'Entrenador demo', hecha: 0 }, { id: 'dj2', nombre: 'Enviar hoja de vida y certificado de estudios', limite: ahora + 3 * D, tipo: '', creada: ahora - 3 * D, por: 'Entrenador demo', hecha: 0 }] });
+    proc('ventas:natalia@ejemplo.com', { responsable: 'S-EV01', decision: { contactar: true, por: 'Laura Pineda (evaluadora, ejemplo)', fecha: ahora - 10 * H },
+      tareas: [{ id: 'dn1', nombre: 'Primer contacto', limite: ahora + 38 * H, tipo: 'contacto', creada: ahora - 10 * H, por: 'Laura Pineda (evaluadora, ejemplo)', hecha: 0 }] });
+    proc('tutor:paula@ejemplo.com', { decision: { contactar: false, por: 'Entrenador demo', fecha: ahora - 4 * D, motivo: 'No tiene disponibilidad en vacaciones.' }, descarte: { motivo: 'No tiene disponibilidad en vacaciones.', por: 'Entrenador demo', fecha: ahora - 4 * D, desde: '1 · Postulado' } });
     persistir();
   }
 
@@ -109,7 +155,7 @@ var NUApi = (function () {
         }, 120);
       });
     }
-    var body = JSON.stringify(Object.assign({ accion: accion }, q));
+    var body = JSON.stringify(Object.assign({ accion: accion }, q, { __accion: accion })); // «accion» solo por compatibilidad con servidores anteriores
     return fetch(cfg.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' })
       .then(function (r) { if (!r.ok) throw new Error('El servidor respondió ' + r.status + '.'); return r.json(); })
       .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'Error del servidor.'); e.code = j.code; throw e; } return j.data; })
