@@ -64,7 +64,7 @@
     app.innerHTML = topbar('<a class="btn sm ghost" href="#verificar" data-act="go" data-h="#verificar">Verificar certificado</a>') +
       '<section class="hero"><div class="wrap grid-hero"><div><span class="kicker">Nuvika University 2.0</span><h1>Solo enseña con Nuvika quien <em>demuestra</em> que vale la pena.</h1><p class="lead">Formación, exámenes al azar con tiempo, simuladores de clase y de venta, video demo y prueba en vivo. Cada etapa se aprueba por separado y la protección infantil no admite error. Al final, un certificado verificable.</p>' + demo +
       '<div class="stats"><div><b data-count="' + (tut.etapas.length + ven.etapas.length) + '">' + (tut.etapas.length + ven.etapas.length) + '</b><span>etapas evaluadas</span></div><div><b data-count="200" data-suf="+">200+</b><span>preguntas en banco privado</span></div><div><b data-count="' + Object.keys(K.sims).length + '">' + Object.keys(K.sims).length + '</b><span>simuladores ramificados</span></div><div><b>80/100</b><span>mínimo por etapa</span></div></div></div>' +
-      '<div class="hero-side"><img class="masc-hero" src="assets/img/camaleon.png" alt="Mascota de Nuvika"><div class="hero-card tilt"><div class="small" style="color:#a5f3fc;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Ruta del tutor</div>' +
+      '<div class="hero-side"><div class="masc-hero" aria-hidden="true">' + NUMarca.ORDEN.map(function (k, i) { return '<img style="--i:' + i + '" src="' + NUMarca.pose(NUMarca.MASCOTAS[k], 1) + '" alt="">'; }).join('') + '</div><div class="hero-card tilt"><div class="small" style="color:#a5f3fc;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Ruta del tutor</div>' +
       tut.etapas.map(function (e, i) { return '<div class="row"><div class="n">' + (i + 1) + '</div><div><b>' + esc(e.nombre) + '</b><span>' + esc(e.desc.split('.')[0]) + '.</span></div></div>'; }).join('') + '</div></div></div>' + aurora() + '</section>' +
       marquee() +
       '<section class="block"><div class="wrap"><div class="eyebrow">Dos rutas, un estándar</div><h2 class="big">Certificamos personas, no asistencias.</h2><div class="grid g2 mt">' +
@@ -87,7 +87,10 @@
     return '<div class="marquee" aria-hidden="true"><div>' + fila + '<i>✦</i>' + fila + '<i>✦</i></div></div>';
   }
   function seccionMascotas() {
-    return '<section class="block mascots-block"><div class="wrap"><div class="mascots card tilt"><div class="mascots-img"><img class="float" src="assets/img/camaleon.png" alt="Camaleón de Nuvika"><img class="float d2" src="assets/img/lila.png" alt="Lila, la gata del curso de Python"></div><div><div class="eyebrow">Te acompañan en la ruta</div><h2 class="big">Nuestro camaleón y Lila te guían en cada etapa.</h2><p class="muted">El camaleón de Nuvika te dice qué sigue en tu ruta, y Lila, la gata del curso de Python, acompaña a quienes enseñan ese curso. Ellos celebran contigo cada etapa aprobada. El certificado, eso sí, te lo ganas tú.</p></div></div></div></section>';
+    var M = NUMarca.MASCOTAS;
+    return '<section class="block mascots-block"><div class="wrap"><div class="eyebrow">El equipo Nuvika</div><h2 class="big">Cuatro mascotas, cuatro mundos. Te acompañan en toda la ruta.</h2><p class="muted" style="max-width:62ch">Cada curso tiene su mascota. La tuya te dice qué sigue, celebra cada etapa aprobada y te da pistas. El certificado, eso sí, te lo ganas tú.</p><div class="crew mt">' +
+      NUMarca.ORDEN.map(function (k, i) { var m = M[k]; return '<div class="crew-card tilt" style="--mc:' + m.color + ';--mc2:' + m.color2 + ';--d:' + (i * 90) + 'ms"><div class="crew-img"><img class="float' + (i % 2 ? ' d2' : '') + '" src="' + NUMarca.pose(m, 1) + '" alt="' + esc(m.nombre) + '" loading="lazy"></div><div class="crew-tag">' + esc(m.cursoNombre) + '</div><h3>' + esc(m.nombre) + '</h3><div class="small muted">' + esc(m.especie) + '</div><p class="small mb0">«' + esc(m.frase) + '»</p></div>'; }).join('') +
+      '</div></div></section>';
   }
   function seccionRecursos() {
     return '<section class="block" style="padding-top:0"><div class="wrap"><div class="eyebrow">Kit de bienvenida</div><h2 class="big">Todo lo que necesitas para arrancar, en un solo lugar.</h2><div class="grid g3 mt">' +
@@ -145,7 +148,8 @@
 
   function head(v) {
     var p = v.persona, pr = v.progreso;
-    return '<div class="dash-head"><div class="wrap row"><div class="ring" style="--v:' + pr.pct + '"><div><div><b>' + pr.pct + '%</b><span>de la ruta</span></div></div></div><div><div class="chip" style="background:rgba(255,255,255,.12);color:#a5f3fc">' + esc(p.rutaNombre) + (p.cursoNombre ? ' · ' + esc(p.cursoNombre) : '') + '</div><h1>Hola, ' + esc(p.nombre.split(' ')[0]) + '</h1><div class="sub">' + (v.cert ? 'Completaste tu certificación. ¡Te damos la bienvenida al equipo!' : 'Cada etapa se aprueba por separado. Avanza a tu ritmo, pero con todo.') + '</div></div><div class="kpis"><div class="kpi"><b>' + pr.aprobadas + '/' + pr.total + '</b><span>etapas aprobadas</span></div><div class="kpi"><b>' + (v.indice || '—') + '</b><span>Índice Nuvika</span></div></div></div></div>';
+    var gm = mascota(v, 0);
+    return '<div class="dash-head">' + aurora() + '<img class="dash-masc" src="' + NUMarca.pose(gm, 2) + '" alt="" aria-hidden="true"><div class="wrap row"><div class="ring" style="--v:' + pr.pct + '"><div><div><b data-count="' + pr.pct + '" data-suf="%">' + pr.pct + '%</b><span>de la ruta</span></div></div></div><div><div class="chip" style="background:rgba(255,255,255,.12);color:#a5f3fc">' + esc(p.rutaNombre) + (p.cursoNombre ? ' · ' + esc(p.cursoNombre) : '') + '</div><h1>Hola, ' + esc(p.nombre.split(' ')[0]) + '</h1><div class="sub">' + (v.cert ? 'Completaste tu certificación. ¡Te damos la bienvenida al equipo!' : 'Cada etapa se aprueba por separado. Avanza a tu ritmo, pero con todo.') + '</div></div><div class="kpis"><div class="kpi"><b>' + pr.aprobadas + '/' + pr.total + '</b><span>etapas aprobadas</span></div><div class="kpi"><b>' + (v.indice || '—') + '</b><span>Índice Nuvika</span></div></div></div></div>';
   }
 
   function vPanel() {
@@ -161,22 +165,25 @@
       if ((e.tipo === 'examen' || e.tipo === 'entrega' || e.tipo === 'vivo') && e.intentos) meta.push('<span class="chip grey">Intentos: ' + e.intentos + '/' + v.config.INTENTOS_MAX + '</span>');
       if (e.situacion === 'espera') meta.push('<span class="chip warn">Disponible: ' + fecha(e.disponibleEn, true) + '</span>');
       if (e.debiles && e.debiles.length && e.situacion !== 'aprobada') meta.push('<span class="chip warn">Repasa: ' + esc(e.debiles.join(', ')) + '</span>');
-      return '<div class="stage ' + e.situacion + (i === actualIdx ? ' actual' : '') + '"><div class="num">' + (e.situacion === 'aprobada' ? '✓' : i + 1) + '</div><div><h3>' + esc(e.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span></h3><p>' + esc(e.desc) + '</p>' + (e.comentario && e.situacion !== 'aprobada' ? '<p class="mt small"><b>Comentario del evaluador:</b> ' + esc(e.comentario) + '</p>' : '') + '<div class="meta">' + meta.join('') + '</div></div><div class="act">' + accion(e) + '</div></div>';
+      var ic = { modulos: '📚', examen: '📝', simulador: '🧪', entrega: '🎥', vivo: '🎤' }[e.tipo] || (i + 1);
+      return '<div class="stage ' + e.situacion + (i === actualIdx ? ' actual' : '') + '"><div class="num"><span class="ic-e">' + (e.situacion === 'aprobada' ? '✓' : ic) + '</span><small>' + (i + 1) + '</small>' + (i === actualIdx ? NUMarca.avatar(mascota(v, i), { cls: 'mini', pose: i }) : '') + '</div><div><h3>' + esc(e.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span></h3><p>' + esc(e.desc) + '</p>' + (e.comentario && e.situacion !== 'aprobada' ? '<p class="mt small"><b>Comentario del evaluador:</b> ' + esc(e.comentario) + '</p>' : '') + '<div class="meta">' + meta.join('') + '</div></div><div class="act">' + accion(e) + '</div></div>';
     }).join('');
     var certBanner = v.cert ? '<div class="card" style="background:var(--grad);color:#fff;border:0;margin-bottom:16px"><div class="row-sb"><div><div class="small" style="opacity:.85;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Certificado ' + esc(v.cert.nivel) + '</div><h2 style="margin:4px 0">¡Lo lograste! Índice Nuvika ' + v.cert.indice + '/100</h2><div class="small" style="opacity:.9">Código ' + esc(v.cert.id) + '</div></div><button class="btn" style="background:#fff;color:var(--ink)" data-act="go" data-h="#cert">Ver mi certificado</button></div></div>' : '';
     app.innerHTML = topbar('<span class="chip grey">' + esc(v.persona.id) + '</span>') + head(v) +
-      '<div class="wrap dash-body"><div class="layout"><div>' + guia(v, actualIdx) + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side">' + plazoPanel(v) + recursosPanel(v) + '<div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
+      '<div class="wrap dash-body"><div class="layout"><div>' + guia(v, actualIdx) + certBanner + '<div class="timeline">' + etapas + '</div></div><aside class="side">' + plazoPanel(v) + insigniasPanel(v) + equipoPanel(v, actualIdx) + recursosPanel(v) + '<div class="card"><h3>Cómo se certifica</h3><ul class="check small"><li>Las etapas se desbloquean en orden y cada una se aprueba por separado.</li><li>Los exámenes eligen preguntas al azar y tienen tiempo. Si recargas, retomas el mismo intento.</li><li>Tienes ' + v.config.INTENTOS_MAX + ' intentos por etapa y ' + v.config.ESPERA_HORAS + ' h de espera tras un examen no aprobado.</li><li>Las preguntas de <b>línea roja</b> (protección infantil y veracidad) no admiten error.</li><li>Salir de la pestaña durante un examen queda registrado.</li></ul></div>' +
       '<div class="card"><h3>¿Necesitas ayuda?</h3><p class="muted small">Escríbele a tu entrenador o al soporte de la academia.</p><a class="btn ghost sm" href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Soporte en Telegram</a></div>' +
       (API.DEMO && !v.cert ? '<div class="card"><h3>Atajo de demostración</h3><p class="muted small">Aprueba la etapa actual con 86 para ver las siguientes pantallas. No existe en la versión real.</p><button class="btn sm dark" id="demoAv">Aprobar etapa actual</button></div>' : '') +
       '</aside></div></div>' + footer();
     var d = $('#demoAv'); if (d) d.onclick = function () { API.llamar('demoAvanzar', { token: S.token }).then(refrescar).then(vPanel).catch(fail); };
+    animarGuia(v, actualIdx);
+    $$('[data-mas]').forEach(function (b) { b.onclick = function () { var m = NUMarca.MASCOTAS[b.getAttribute('data-mas')]; $$('[data-mas]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#eqDato').innerHTML = '<b>' + esc(m.nombre) + ':</b> ' + esc(m.dato); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); }; });
     celebrar(v);
   }
 
-  // Mascota guía: el camaleón para todos; Lila acompaña la ruta de Python.
-  function mascota(v) { return v.persona.curso === 'python' ? { img: 'assets/img/lila.png', nombre: 'Lila' } : { img: 'assets/img/camaleon.png', nombre: 'Camaleón Nuvika' }; }
+  // Mascota guía: la del curso (Cuny, Mielita, Xochithl o Lila); en ventas se turnan por etapa.
+  function mascota(v, idx) { return NUMarca.guiaDe(v.persona, idx); }
   function guia(v, idx) {
-    var m = mascota(v), e = idx >= 0 ? v.etapas[idx] : null, txt;
+    var m = mascota(v, idx), e = idx >= 0 ? v.etapas[idx] : null, txt;
     if (v.cert) txt = '¡Certificado! Tu siguiente paso es activar tu cuenta de Slack: el equipo ya recibió el aviso y te llegará la invitación. Abre la guía de Slack para tenerlo listo.';
     else if (!e) txt = 'Todo en orden. Estamos emitiendo tu certificado.';
     else if (e.situacion === 'en_revision') txt = 'Tu entrega de «' + e.nombre + '» ya está con un entrenador. Te avisamos cuando tenga calificación.';
@@ -187,7 +194,31 @@
     else if (e.tipo === 'simulador') txt = 'Toca practicar con casos reales. No hay respuesta mágica: piensa primero en el niño o en la familia.';
     else if (e.tipo === 'vivo') txt = v.examenFinal && v.examenFinal.reserva ? 'Tu examen final es el ' + hora(v.examenFinal.reserva.inicio) + '. Conéctate 5 minutos antes.' : 'Llegaste al examen final. Reserva un horario con tu evaluador y prepáralo como una clase de verdad.';
     else txt = 'Sigue «' + e.nombre + '». ¡Vas muy bien!';
-    return '<div class="guia"><img class="float" src="' + m.img + '" alt="' + esc(m.nombre) + '"><div class="bubble"><b>' + esc(m.nombre) + '</b><span>' + esc(txt) + '</span></div></div>';
+    return '<div class="guia" style="--mc:' + m.color + ';--mc2:' + m.color2 + '"><button class="guia-m" id="guiaM" title="Tócame para una pista"><img class="float" src="' + NUMarca.pose(m, Math.max(0, idx)) + '" alt="' + esc(m.nombre) + '"></button><div class="bubble"><b>' + esc(m.nombre) + ' <small>· ' + esc(m.especie) + ' de ' + esc(m.cursoNombre) + '</small></b><span id="guiaT" data-t="' + esc(txt) + '">' + esc(txt) + '</span></div></div>';
+  }
+  /** Escribe el mensaje de la mascota letra a letra; al tocarla da un dato de su mundo. */
+  function animarGuia(v, idx) {
+    var t = $('#guiaT'), b = $('#guiaM'); if (!t) return;
+    var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function escribir(txt) {
+      if (quieto) { t.textContent = txt; return; }
+      clearInterval(t._tm); t.textContent = ''; t.classList.add('typing'); var k = 0;
+      t._tm = setInterval(function () { k += 2; t.textContent = txt.slice(0, k); if (k >= txt.length) { clearInterval(t._tm); t.classList.remove('typing'); } }, 16);
+    }
+    escribir(t.getAttribute('data-t'));
+    var m = mascota(v, idx), n = 0;
+    if (b) b.onclick = function () {
+      n++; var img = $('img', b); img.src = NUMarca.pose(m, idx + n); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+      escribir(n % 2 ? m.dato : t.getAttribute('data-t'));
+    };
+  }
+  function equipoPanel(v, idx) {
+    var g = mascota(v, idx);
+    return '<div class="card equipo"><h3>Tu equipo Nuvika</h3><div class="equipo-row">' + NUMarca.ORDEN.map(function (k, i) { var m = NUMarca.MASCOTAS[k]; return '<button class="eq' + (m.id === g.id ? ' on' : '') + '" data-mas="' + k + '" style="--d:' + (i * 120) + 'ms">' + NUMarca.avatar(m, { pose: 1 }) + '<b>' + esc(m.nombre) + '</b><small>' + esc(m.cursoNombre) + '</small></button>'; }).join('') + '</div><p class="small muted mb0 mt" id="eqDato">' + esc(g.nombre) + ' es tu guía. Toca a cualquiera para conocerlo.</p></div>';
+  }
+  function insigniasPanel(v) {
+    var ic = { modulos: '📚', examen: '📝', simulador: '🧪', entrega: '🎥', vivo: '🎤' };
+    return '<div class="card insignias"><div class="row-sb"><h3 class="mb0">Insignias</h3><span class="chip">' + v.progreso.aprobadas + '/' + v.progreso.total + '</span></div><div class="ins-row mt">' + v.etapas.map(function (e) { var ok = e.situacion === 'aprobada'; return '<div class="ins' + (ok ? ' ok' : '') + '" title="' + esc(e.nombre) + (ok ? ' · aprobada con ' + e.puntaje : ' · por ganar') + '"><span>' + (ic[e.tipo] || '★') + '</span></div>'; }).join('') + (v.cert ? '<div class="ins ok cert" title="Certificado"><span>🏆</span></div>' : '<div class="ins" title="Certificado"><span>🏆</span></div>') + '</div></div>';
   }
   function plazoPanel(v) {
     var pl = v.plazo; if (!pl) return '';
@@ -236,19 +267,49 @@
     var hechos = v.modulos.filter(function (m) { return m.aprobado; }).length;
     app.innerHTML = topbar() + '<div class="wrap">' + volver() + '<div class="row-sb"><div><div class="eyebrow">Etapa 1</div><h2>' + esc(et.nombre) + '</h2><p class="muted">Lee cada módulo y aprueba su mini quiz con ' + et.minimo + ' o más. Los marcados como línea roja son la base de los exámenes.</p></div><span class="chip ' + (hechos === v.modulos.length ? 'ok' : '') + '">' + hechos + '/' + v.modulos.length + ' módulos</span></div><div class="mods mt">' +
       v.modulos.map(function (m) {
-        return '<button class="mod" data-act="go" data-h="#modulo/' + m.id + '"><div class="ic">' + m.icono + '</div><h3>' + esc(m.titulo) + '</h3><p class="muted small mb0">' + esc(m.resumen) + '</p><div class="foot"><span class="chip grey">' + m.minutos + ' min</span>' + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + (m.aprobado ? '<span class="chip ok">✓ ' + m.puntaje + '</span>' : m.intentos ? '<span class="chip warn">' + m.puntaje + ' · repetir</span>' : '<span class="chip">Pendiente</span>') + '</div></button>';
+        var mm = K.modulo(m.id), mas = mm && mm.curso ? NUMarca.porCurso(mm.curso) : null, vid = NUMarca.videoDe(m.id);
+        return '<button class="mod" data-act="go" data-h="#modulo/' + m.id + '">' + (mas ? NUMarca.avatar(mas, { cls: 'peek', pose: 1 }) : '') + '<div class="ic">' + m.icono + '</div><h3>' + esc(m.titulo) + '</h3><p class="muted small mb0">' + esc(m.resumen) + '</p><div class="foot"><span class="chip grey">' + m.minutos + ' min</span>' + (vid ? '<span class="chip vid">▶ Video</span>' : '') + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + (m.aprobado ? '<span class="chip ok">✓ ' + m.puntaje + '</span>' : m.intentos ? '<span class="chip warn">' + m.puntaje + ' · repetir</span>' : '<span class="chip">Pendiente</span>') + '</div></button>';
       }).join('') + '</div></div>' + footer();
   }
 
+  /** Video real de YouTube con preguntas de autoevaluación (no cuentan para la nota). */
+  function videoHtml(id) {
+    var vd = NUMarca.videoDe(id); if (!vd) return '';
+    var url = 'https://www.youtube.com/watch?v=' + vd.id + (vd.inicio ? '&t=' + vd.inicio + 's' : '');
+    return '<div class="card mt video-card"><div class="row-sb"><div><div class="eyebrow">Video de apoyo · ' + vd.minutos + ' min</div><h2 class="mb0">▶ ' + esc(vd.titulo) + '</h2><div class="small muted">' + esc(vd.canal) + '</div></div><a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">Abrir en YouTube ↗</a></div>' +
+      '<button class="yt mt" data-yt="' + esc(vd.id) + '" data-ini="' + (vd.inicio || 0) + '" style="background-image:url(https://i.ytimg.com/vi/' + esc(vd.id) + '/hqdefault.jpg)" aria-label="Reproducir video"><span class="yt-play">▶</span></button>' +
+      '<div class="notice mt small"><b>Mientras lo ves:</b> ' + vd.observa + '</div>' +
+      '<h3 class="mt2">Preguntas del video</h3><p class="small muted">Autoevaluación: te dicen al instante si vas bien y no cuentan para la nota del módulo.</p>' +
+      vd.preguntas.map(function (q, i) { return '<div class="q vq" data-c="' + q.c + '"><div class="stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, k) { return '<button class="opt" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="exp small hidden">' + esc(q.e) + '</div></div>'; }).join('') + '</div>';
+  }
+  function enlazarVideo() {
+    var y = $('.yt'); if (y) y.onclick = function () {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + y.getAttribute('data-yt') + '?autoplay=1&rel=0&start=' + y.getAttribute('data-ini');
+      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'; f.allowFullscreen = true; f.title = 'Video de apoyo';
+      y.replaceWith(f); f.className = 'yt-frame mt';
+    };
+    $$('.vq').forEach(function (qe) {
+      var c = Number(qe.getAttribute('data-c'));
+      $$('.opt', qe).forEach(function (b) { b.onclick = function () {
+        if (qe.classList.contains('done')) return;
+        var k = Number(b.getAttribute('data-k')); qe.classList.add('done');
+        $$('.opt', qe).forEach(function (x, j) { x.disabled = true; if (j === c) x.classList.add('right'); });
+        if (k !== c) b.classList.add('wrong'); else if (window.NUFx) NUFx.confeti(40);
+        $('.exp', qe).classList.remove('hidden');
+      }; });
+    });
+  }
   function vModulo(id) {
     var m = K.modulo(id); if (!m) return go('#formacion');
     var est = S.vista.modulos.filter(function (x) { return x.id === id; })[0] || {};
     var resp = {};
     app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver('Volver a la formación', '#formacion') + '<div class="card"><div class="row-sb"><div><div class="eyebrow">' + m.minutos + ' minutos de lectura</div><h2>' + m.icono + ' ' + esc(m.titulo) + '</h2></div>' + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + '</div><p class="muted">' + esc(m.resumen) + '</p>' +
-      m.secciones.map(function (s) { return '<div class="sec"><h3>' + esc(s.t) + '</h3>' + s.html + '</div>'; }).join('') + '</div>' +
+      m.secciones.map(function (s) { return '<div class="sec"><h3>' + esc(s.t) + '</h3>' + s.html + '</div>'; }).join('') + '</div>' + videoHtml(id) +
       '<div class="card mt"><div class="row-sb"><h2 class="mb0">Mini quiz</h2>' + (est.aprobado ? '<span class="chip ok">Aprobado con ' + est.puntaje + '</span>' : '') + '</div><p class="muted">Necesitas 80 o más. Puedes repetirlo.</p><div id="quiz">' +
       m.quiz.map(function (q, i) { return '<div class="q" data-i="' + i + '"><div class="stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, k) { return '<button class="opt" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="exp small muted hidden"></div></div>'; }).join('') +
       '</div><div class="row-sb mt"><span id="qmsg" class="muted small"></span><button class="btn primary" id="qsend">Calificar</button></div></div></div></div>' + footer();
+    enlazarVideo();
     $$('#quiz .q').forEach(function (qe) {
       $$('.opt', qe).forEach(function (b) { b.onclick = function () { $$('.opt', qe).forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); resp[qe.getAttribute('data-i')] = Number(b.getAttribute('data-k')); }; });
     });
