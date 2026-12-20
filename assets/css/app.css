@@ -401,3 +401,31 @@ ul.hist li::before { content: ''; position: absolute; left: -6px; top: 10px; wid
 .in.ro { background: #f6f7fb; }
 .inv-box { background: linear-gradient(135deg, #f5f3ff, #ecfeff); border-color: #ddd6fe; }
 .kcard .row-sb { flex-wrap: nowrap; gap: 8px; align-items: flex-start; } .kcard .luz { flex: none; margin-top: 4px; }
+
+/* 2.4 · flujo de postulantes: decidir, contactar, entrevista, aprobar */
+.luz.gris { background: #cbd5e1; }
+.kresumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kresumen .kpi { padding: 12px 14px; } .kresumen .kpi b { font-size: 24px; }
+@media (max-width: 760px) { .kresumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kact { font-size: 12px; font-weight: 700; margin-top: 7px; padding: 4px 8px; border-radius: 8px; background: #f0fdf4; color: #166534; }
+.kact.amarillo { background: #fffbeb; color: #92400e; } .kact.rojo { background: #fef2f2; color: #b91c1c; } .kact.gris { background: #f1f5f9; color: #475569; }
+.pasos { display: flex; gap: 6px; margin-top: 16px; }
+.paso { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f4f5fa; color: var(--ink-3); font-weight: 700; font-size: 13px; }
+.paso i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); font-size: 12px; flex: none; }
+.paso.ok { background: #ecfdf5; color: #047857; } .paso.ok i { background: #10b981; color: #fff; border-color: #10b981; }
+.paso.on { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; box-shadow: 0 6px 18px rgba(79,70,229,.3); } .paso.on i { color: #4f46e5; border-color: #fff; }
+.paso.off { opacity: .45; }
+.sem-post { border-left: 4px solid #22c55e; } .sem-post.amarillo { border-left-color: #f59e0b; background: #fffbeb; } .sem-post.rojo { border-left-color: #ef4444; background: #fef2f2; } .sem-post.gris { border-left-color: #cbd5e1; }
+.in.in-sm { padding: 5px 8px; font-size: 13px; width: auto; display: inline-block; margin-left: 6px; }
+.decide { background: linear-gradient(135deg, #eef2ff, #f0fdfa); border-color: #c7d2fe; }
+.resultado { border-color: #c7d2fe; }
+.no-contactar { max-width: 360px; } .no-contactar .in { min-width: 0; }
+.tarea { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 7px; background: #fff; }
+.tarea input[type=checkbox] { width: 18px; height: 18px; accent-color: #10b981; flex: none; }
+.tarea.vencida { border-color: #fecaca; background: #fef2f2; } .tarea.hecha { opacity: .6; } .tarea.hecha b { text-decoration: line-through; }
+.chk-ph { width: 18px; text-align: center; flex: none; }
+.modal details summary { cursor: pointer; color: var(--ink-3); font-weight: 700; }
+.modal .grid.g2 > .card { margin-top: 12px; }
+.kresumen .card { margin: 0; }
+.grid.g2 .ag-campos, .grid.g2 .card .grid.g2 { grid-template-columns: 1fr; }
+@media (max-width: 600px) { .pasos { flex-wrap: wrap; } .paso { flex: 1 1 40%; } }

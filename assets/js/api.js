@@ -9,7 +9,7 @@ var NUApi = (function () {
   'use strict';
   var cfg = window.NU_CONFIG || {};
   var DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(cfg.API_URL || '');
-  var KEY = 'nu2_demo_v4';
+  var KEY = 'nu2_demo_v5';
   var engine = null;
 
   // ------------------------------------------------------------ almacén local (demo)
@@ -100,8 +100,22 @@ var NUApi = (function () {
       fila('Tutor', 'Daniel Mora (ejemplo)', 'daniel@ejemplo.com', '', 'Ecuador', 'Quito', 84, 'Media', 'Aprobado', '2 · En formación', 'T-EJ02', 'Pendiente', '', 12),
       fila('Tutor', 'Camila Duarte (ejemplo)', 'camila@ejemplo.com', '', 'Colombia', 'Bogotá', 97, 'Alta', 'Aprobado', '5 · Credenciales de Slack solicitadas', 'T-EJ03', 'Solicitado', '', 20),
       fila('Ventas', 'Andrea Quintero (ejemplo)', 'andrea@ejemplo.com', '', 'Colombia', 'Barranquilla', 86, 'Alta', 'Aprobado', '3 · Espera revisión o sesión', 'V-EJ01', 'Pendiente', '', 7),
-      fila('Ventas', 'Felipe Garzón (ejemplo)', 'felipe@ejemplo.com', '', 'Venezuela', 'Caracas', 79, 'Media', 'Aprobado', '2 · En formación', 'V-EJ02', 'Pendiente', '', 11)
+      fila('Ventas', 'Felipe Garzón (ejemplo)', 'felipe@ejemplo.com', '', 'Venezuela', 'Caracas', 79, 'Media', 'Aprobado', '2 · En formación', 'V-EJ02', 'Pendiente', '', 11),
+      fila('Tutor', 'Jorge Salas (ejemplo)', 'jorge@ejemplo.com', '+57 300 000 0011', 'Colombia', 'Pereira', 85, 'Alta', 'Nuevo', '1a · Por contactar', '', 'Pendiente', '', 4),
+      fila('Ventas', 'Natalia Vega (ejemplo)', 'natalia@ejemplo.com', '+56 9 0000 0012', 'Chile', 'Valparaíso', 83, 'Alta', 'Nuevo', '1a · Por contactar', '', 'Pendiente', '', 1)
     ];
+    // Proceso antes de la plataforma (columna «Proceso» de la hoja)
+    var H = 3600000, manana10 = new Date(ahora + D); manana10.setHours(10, 0, 0, 0);
+    function proc(clave, pr) { db.seg.filter(function (r) { return r.Clave === clave; })[0].Proceso = JSON.stringify(pr); }
+    proc('ventas:lucia@ejemplo.com', { responsable: 'S-DEMO', decision: { contactar: true, por: 'Entrenador demo', fecha: ahora - 2 * D },
+      contactos: [{ fecha: ahora - 2 * D + 3 * H, tipo: 'WhatsApp', nota: 'Respondió rápido. Tiene experiencia en ventas educativas; agendamos entrevista.', por: 'Entrenador demo' }],
+      entrevista: { inicio: manana10.getTime(), entrevistador: 'S-EV01', entrevistadorNombre: 'Laura Pineda (evaluadora, ejemplo)', enlace: 'https://meet.google.com/abc-defg-hij', por: 'Entrenador demo', agendada: ahora - D, resultado: '' },
+      tareas: [{ id: 'dl1', nombre: 'Primer contacto', limite: ahora - D, tipo: 'contacto', creada: ahora - 2 * D, por: 'Entrenador demo', hecha: ahora - 2 * D + 3 * H }, { id: 'dl2', nombre: 'Entrevista inicial', limite: manana10.getTime(), tipo: 'entrevista', creada: ahora - D, por: 'Entrenador demo', hecha: 0 }] });
+    proc('tutor:jorge@ejemplo.com', { responsable: 'S-DEMO', decision: { contactar: true, por: 'Entrenador demo', fecha: ahora - 3 * D },
+      tareas: [{ id: 'dj1', nombre: 'Primer contacto', limite: ahora - 5 * H, tipo: 'contacto', creada: ahora - 3 * D, por: 'Entrenador demo', hecha: 0 }, { id: 'dj2', nombre: 'Enviar hoja de vida y certificado de estudios', limite: ahora + 3 * D, tipo: '', creada: ahora - 3 * D, por: 'Entrenador demo', hecha: 0 }] });
+    proc('ventas:natalia@ejemplo.com', { responsable: 'S-EV01', decision: { contactar: true, por: 'Laura Pineda (evaluadora, ejemplo)', fecha: ahora - 10 * H },
+      tareas: [{ id: 'dn1', nombre: 'Primer contacto', limite: ahora + 38 * H, tipo: 'contacto', creada: ahora - 10 * H, por: 'Laura Pineda (evaluadora, ejemplo)', hecha: 0 }] });
+    proc('tutor:paula@ejemplo.com', { decision: { contactar: false, por: 'Entrenador demo', fecha: ahora - 4 * D, motivo: 'No tiene disponibilidad en vacaciones.' }, descarte: { motivo: 'No tiene disponibilidad en vacaciones.', por: 'Entrenador demo', fecha: ahora - 4 * D, desde: '1 · Postulado' } });
     persistir();
   }
 

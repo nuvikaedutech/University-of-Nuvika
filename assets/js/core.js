@@ -24,7 +24,9 @@ var NUCore = (function () {
     PLAZO_DIAS_VENTAS: 10,    // días para completar la ruta de ventas
     AMARILLO_DIAS: 3,         // el semáforo pasa a amarillo cuando quedan estos días o menos
     ROJO_DIAS: 1,             // y a rojo con este margen o al vencerse
-    CONTACTO_CADA_DIAS: 3     // cada cuántos días el entrenador debe contactar a la persona
+    CONTACTO_CADA_DIAS: 3,    // cada cuántos días el entrenador debe contactar a la persona
+    DECIDIR_DIAS: 2,          // días para decidir si se contacta a un postulante nuevo
+    CONTACTAR_DIAS: 2         // días para el primer contacto después de decidir contactarlo
   };
 
   var CURSOS = {
@@ -452,8 +454,48 @@ var NUCore = (function () {
     };
   }
 
+  /** Lee «2026-12-18 10:30», «2026-12-18» o un número como fecha en milisegundos. */
+  function fechaMs(v) {
+    if (typeof v === 'number') return v;
+    if (v instanceof Date) return v.getTime();
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(String(v || ''));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
+  }
+
+  var FASES_PREVIAS = ['1 · Postulado', '1a · Por contactar', '1b · En entrevista'];
+  /**
+   * Actividades pendientes y semáforo de un postulante antes de entrar a la plataforma.
+   * proc: JSON de la columna «Proceso» de la hoja Seguimiento.
+   * Actividades: decidir si se contacta (automática), primer contacto, entrevista y su
+   * resultado, volver a contactar y las que agregue el equipo, cada una con su fecha límite.
+   */
+  function semaforoPostulante(proc, fase, fechaPostulacion, t, conf) {
+    var c = cfg(conf), pr = proc || {}, f = String(fase || '1 · Postulado');
+    if (FASES_PREVIAS.indexOf(f) < 0) return null;
+    var pend = [];
+    if (f === '1 · Postulado' && !pr.decision) {
+      var ini = fechaMs(fechaPostulacion) || pr.creado || 0;
+      if (ini) pend.push({ id: 'decidir', nombre: 'Decidir si se contacta', limite: ini + c.DECIDIR_DIAS * DIA, auto: true });
+    }
+    (pr.tareas || []).forEach(function (x) { if (!x.hecha) pend.push({ id: x.id, nombre: x.nombre, limite: x.limite, tipo: x.tipo || '' }); });
+    if (pr.proximoContacto && !pend.some(function (x) { return x.tipo === 'contacto'; })) pend.push({ id: 'proximo', nombre: 'Volver a contactar', limite: pr.proximoContacto, auto: true });
+    pend.sort(function (a, b) { return a.limite - b.limite; });
+    pend.forEach(function (x) {
+      x.vencida = x.limite < t;
+      if (x.tipo === 'entrevista' && x.vencida) x.nombre = 'Registrar el resultado de la entrevista';
+    });
+    var sig = pend[0];
+    if (!sig) return { color: 'gris', texto: 'Sin actividades pendientes', actividad: '', limite: null, pendientes: [], vencidas: 0 };
+    var resta = sig.limite - t, color, texto;
+    if (resta < 0) { color = 'rojo'; texto = 'Vencida hace ' + (resta > -DIA ? Math.max(1, Math.floor(-resta / 3600000)) + ' h' : Math.floor(-resta / DIA) + ' d'); }
+    else if (resta < DIA) { color = 'rojo'; texto = 'Vence en ' + Math.max(1, Math.ceil(resta / 3600000)) + ' h'; }
+    else if (resta <= 2 * DIA) { color = 'amarillo'; texto = 'Vence en ' + Math.ceil(resta / DIA) + ' días'; }
+    else { color = 'verde'; texto = 'Vence en ' + Math.ceil(resta / DIA) + ' días'; }
+    return { color: color, texto: texto, actividad: sig.nombre, limite: sig.limite, pendientes: pend, vencidas: pend.filter(function (x) { return x.vencida; }).length };
+  }
+
   return {
-    VERSION: VERSION, semaforo: semaforo, DIA: DIA, DEFAULTS: DEFAULTS, CURSOS: CURSOS, RUTAS: RUTAS, RUBRICAS: RUBRICAS,
+    VERSION: VERSION, semaforo: semaforo, semaforoPostulante: semaforoPostulante, fechaMs: fechaMs, FASES_PREVIAS: FASES_PREVIAS, DIA: DIA, DEFAULTS: DEFAULTS, CURSOS: CURSOS, RUTAS: RUTAS, RUBRICAS: RUBRICAS,
     ruta: ruta, etapa: etapa, cfg: cfg, rubricaDe: rubricaDe, minimoDe: minimoDe, rng: rng, shuffle: shuffle, token: token, clone: clone,
     estadoInicial: estadoInicial, situacion: situacion, puedeIniciar: puedeIniciar,
     armarIntento: armarIntento, calificarExamen: calificarExamen,

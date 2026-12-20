@@ -520,19 +520,21 @@
   function enlazarTabs() { $$('#sv button').forEach(function (b) { b.onclick = function () { F.vista = b.getAttribute('data-v'); vStaff(); }; }); }
 
   // ------------------------------------------------------------ tablero de postulantes (hoja Seguimiento)
-  var P = { rol: 'todos', q: '', descartados: false, datos: null };
-  var COLUMNAS = [['1 · Postulado', 'Postulados', '📥'], ['1b · En entrevista', 'En entrevista', '🗣️'], ['2 · En formación', 'En formación', '📚'], ['3 · Espera revisión', 'Esperan revisión o sesión', '⏳'], ['4 · Certificado', 'Certificados', '🎓'], ['5 · Credenciales', 'Slack solicitado', '💬'], ['6 · Activo', 'Activos', '✅'], ['Descartado', 'Descartados', '🗂️'], ['Inactivo', 'Inactivos', '⏸️']];
+  var P = { rol: 'todos', q: '', descartados: false, datos: null, solo: '' };
+  var COLUMNAS = [['1 · Postulado', 'Por decidir', '📥'], ['1a · Por contactar', 'Por contactar', '📞'], ['1b · En entrevista', 'En entrevista', '🗣️'], ['2 · En formación', 'En formación', '📚'], ['3 · Espera revisión', 'Esperan revisión o sesión', '⏳'], ['4 · Certificado', 'Certificados', '🎓'], ['5 · Credenciales', 'Slack solicitado', '💬'], ['6 · Activo', 'Activos', '✅'], ['Descartado', 'Descartados', '🗂️'], ['Inactivo', 'Inactivos', '⏸️']];
   function columnaDe(fase) { for (var i = 0; i < COLUMNAS.length; i++) if (String(fase).indexOf(COLUMNAS[i][0]) === 0) return i; return 0; }
   function vPostulantes() {
     var d = S.staff;
     app.innerHTML = topbar('<span class="chip">' + esc(d.staff.nombre) + '</span>') +
       '<div class="wrap wide"><div class="row-sb mt2"><div><div class="eyebrow">Panel del entrenador</div><h2 class="mb0">Seguimiento de postulantes</h2></div><button class="btn sm ghost" id="rel">Actualizar</button></div>' + tabsStaff() +
       '<div class="toolbar mt"><div class="seg" id="pr">' + [['todos', 'Todos'], ['Tutor', 'Tutores'], ['Ventas', 'Ventas'], ['Promotor', 'Promotores']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (P.rol === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="seg" id="ps">' + [['', 'Todos'], ['vencidas', '⏰ Plazo vencido'], ['hoy', '🔴 En rojo'], ['mios', 'Soy responsable']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (P.solo === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<input class="in" id="pq" placeholder="Buscar por nombre, correo o ciudad" value="' + esc(P.q) + '"><label class="small chk"><input type="checkbox" id="pd"' + (P.descartados ? ' checked' : '') + '> Ver descartados e inactivos</label></div>' +
-      '<div id="kb" class="kanban mt"><div class="loading small"><div class="spinner"></div>Leyendo la hoja Seguimiento…</div></div><p class="small muted mt">Todo lo que cambies aquí se guarda en la hoja «Seguimiento». Las fases de quien ya está en la plataforma se actualizan solas con su avance.</p></div>' + footer();
+      '<div id="kr" class="kresumen mt"></div><div id="kb" class="kanban mt"><div class="loading small"><div class="spinner"></div>Leyendo la hoja Seguimiento…</div></div><p class="small muted mt">Todo lo que cambies aquí se guarda en la hoja «Seguimiento». Las fases de quien ya está en la plataforma se actualizan solas con su avance.</p></div>' + footer();
     enlazarTabs();
     $('#rel').onclick = function () { P.datos = null; vPostulantes(); };
     $$('#pr button').forEach(function (b) { b.onclick = function () { P.rol = b.getAttribute('data-v'); $$('#pr button').forEach(function (x) { x.classList.toggle('on', x === b); }); tablero(); }; });
+    $$('#ps button').forEach(function (b) { b.onclick = function () { P.solo = b.getAttribute('data-v'); $$('#ps button').forEach(function (x) { x.classList.toggle('on', x === b); }); tablero(); }; });
     $('#pq').oninput = function () { P.q = this.value; tablero(); };
     $('#pd').onchange = function () { P.descartados = this.checked; tablero(); };
     if (P.datos) return tablero();
@@ -542,11 +544,23 @@
   function tablero() {
     var r = P.datos; if (!r || !$('#kb')) return;
     var q = P.q.toLowerCase();
-    var lista = r.postulantes.filter(function (x) { return (P.rol === 'todos' || x.rol.indexOf(P.rol) === 0) && (!q || (x.nombre + ' ' + x.email + ' ' + x.ciudad + ' ' + x.pais).toLowerCase().indexOf(q) >= 0); });
+    var yo = S.staff.staff.id, ahora = Date.now();
+    function solo(x) {
+      var sm = x.proceso && x.proceso.semaforo;
+      if (P.solo === 'vencidas') return !!(sm && sm.vencidas);
+      if (P.solo === 'hoy') return !!(sm && sm.color === 'rojo');
+      if (P.solo === 'mios') return !!(x.proceso && x.proceso.responsable === yo);
+      return true;
+    }
+    var lista = r.postulantes.filter(function (x) { return (P.rol === 'todos' || x.rol.indexOf(P.rol) === 0) && solo(x) && (!q || (x.nombre + ' ' + x.email + ' ' + x.ciudad + ' ' + x.pais).toLowerCase().indexOf(q) >= 0); });
+    var previos = r.postulantes.filter(function (x) { return x.proceso && x.proceso.semaforo; });
+    var ent7 = previos.filter(function (x) { var e = x.proceso.entrevista; return e && !e.resultado && e.inicio > ahora - 3600000 && e.inicio < ahora + 7 * 86400000; });
+    $('#kr').innerHTML = [[previos.filter(function (x) { return x.fase === '1 · Postulado'; }).length, 'por decidir si se contactan'], [previos.filter(function (x) { return x.fase === '1a · Por contactar'; }).length, 'por contactar o agendar'], [ent7.length, 'entrevistas en los próximos 7 días'], [previos.filter(function (x) { return x.proceso.semaforo.vencidas; }).length, 'con actividades vencidas', 'rojo']]
+      .map(function (k) { return '<div class="card kpi"><b class="' + (k[2] && k[0] ? 't-rojo' : '') + '">' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('');
     var cols = COLUMNAS.map(function () { return []; });
     lista.forEach(function (x) { cols[columnaDe(x.fase)].push(x); });
     $('#kb').innerHTML = COLUMNAS.map(function (c, i) {
-      if (i >= 7 && !P.descartados) return '';
+      if (i >= 8 && !P.descartados) return '';
       var items = cols[i].sort(function (a, b) { return (Number(b.puntaje) || 0) - (Number(a.puntaje) || 0); });
       return '<div class="kcol"><div class="khead"><span>' + c[2] + ' ' + c[1] + '</span><b>' + items.length + '</b></div>' + (items.length ? items.map(tarjeta).join('') : '<div class="kvacio">Nadie aquí</div>') + '</div>';
     }).join('');
@@ -554,11 +568,99 @@
   }
   function tarjeta(x) {
     var pl = x.plataforma, pri = { Alta: 'ok', Media: 'warn', Baja: 'grey' }[x.prioridad] || 'grey';
-    return '<button class="kcard" data-k="' + esc(x.clave) + '"><div class="row-sb"><b>' + esc(x.nombre) + '</b>' + (pl ? luz(pl.semaforo) : '') + '</div>' +
+    var sm = x.proceso && x.proceso.semaforo, en = x.proceso && x.proceso.entrevista;
+    return '<button class="kcard" data-k="' + esc(x.clave) + '"><div class="row-sb"><b>' + esc(x.nombre) + '</b>' + (pl ? luz(pl.semaforo) : sm ? luz(sm) : '') + '</div>' +
       '<div class="small muted">' + esc(x.rol) + (x.ciudad || x.pais ? ' · ' + esc([x.ciudad, x.pais].filter(String).join(', ')) : '') + '</div>' +
       '<div class="kmeta">' + (x.puntaje != null && x.puntaje !== '' ? '<span class="chip">' + esc(x.puntaje) + ' pts</span>' : '') + (x.prioridad ? '<span class="chip ' + pri + '">' + esc(x.prioridad) + '</span>' : '') + (x.notas ? '<span class="chip grey">📝</span>' : '') + (x.slack === 'Listo' ? '<span class="chip ok">Slack ✓</span>' : x.slack === 'Solicitado' ? '<span class="chip warn">Slack…</span>' : '') + '</div>' +
+      (sm && sm.actividad ? '<div class="kact ' + sm.color + '">⏭ ' + esc(sm.actividad) + ' · ' + esc(sm.texto) + '</div>' : '') +
+      (en && !en.resultado && x.fase === '1b · En entrevista' ? '<div class="small muted">🗣️ ' + esc(fecha(en.inicio, true)) + '</div>' : '') +
+      (x.fase === 'Descartado' && x.proceso && x.proceso.descarte ? '<div class="small muted">✖ ' + esc(x.proceso.descarte.motivo) + '</div>' : '') +
       (pl ? '<div class="kprog"><span class="minibar"><i style="width:' + pl.progreso.pct + '%"></i></span><span class="small">' + pl.progreso.aprobadas + '/' + pl.progreso.total + (pl.entrenador ? ' · ' + esc(pl.entrenador) : '') + '</span></div>' : '') + '</button>';
   }
+  function opcionesEquipo(sel, vacio) {
+    return (vacio ? '<option value="">' + vacio + '</option>' : '') + (S.staff.equipo || []).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === sel ? ' selected' : '') + '>' + esc(e.nombre) + '</option>'; }).join('');
+  }
+  function enDias(n) { return diaInput(Date.now() + n * 86400000); }
+  function enHora(ms) { var d = new Date(ms), z = function (n) { return ('0' + n).slice(-2); }; return diaInput(ms) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+  var PASOS = [['1 · Postulado', 'Decidir'], ['1a · Por contactar', 'Contactar'], ['1b · En entrevista', 'Entrevista'], ['2 · En formación', 'Aprobado']];
+
+  /** Bloque del flujo antes de la plataforma: decisión, contacto, entrevista, resultado y plazos. */
+  function procesoHtml(x) {
+    var r = P.datos, pr = x.proceso, sm = pr.semaforo, f = x.fase, rutaSug = x.rol.indexOf('Ventas') === 0 || x.rol.indexOf('Promotor') === 0 ? 'ventas' : 'tutor';
+    var yo = S.staff.staff.id, tipos = (r.tiposContacto || ['Llamada', 'WhatsApp', 'Correo', 'Sesión', 'Otro']);
+    var idx = -1; PASOS.forEach(function (p, i) { if (p[0] === f) idx = i; });
+    var paso = '<div class="pasos">' + PASOS.map(function (p, i) { return '<div class="paso ' + (f === 'Descartado' ? 'off' : i < idx ? 'ok' : i === idx ? 'on' : '') + '"><i>' + (i < idx ? '✓' : i + 1) + '</i><span>' + p[1] + '</span></div>'; }).join('') + '</div>';
+    var sem = sm ? '<div class="notice mt sem-post ' + sm.color + '"><div class="row-sb"><div>' + luz(sm) + ' <b>' + (sm.actividad ? 'Siguiente: ' + esc(sm.actividad) : 'Sin actividades pendientes') + '</b>' + (sm.limite ? ' · ' + esc(sm.texto) + '<div class="small muted">Límite: ' + esc(fecha(sm.limite, true)) + '</div>' : '') + '</div>' +
+      '<div class="small">Responsable <select class="in in-sm" id="pRes">' + opcionesEquipo(pr.responsable, 'Sin asignar') + '</select></div></div></div>' : '';
+    var contactoForm = '<div class="card mt"><h3>📞 Registrar contacto</h3><div class="grid g2"><div><label class="f">Tipo</label><select class="in" id="cT"><option value="">Tipo…</option>' + tipos.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></div><div><label class="f">Volver a contactar el</label><input class="in" type="date" id="cP"></div></div>' +
+      '<textarea class="in mt" id="cN" placeholder="Qué se habló o acordó: disponibilidad, dudas, si contestó…"></textarea><button class="btn dark mt" id="cR">Registrar contacto</button></div>';
+    var en = pr.entrevista;
+    var agendar = '<div class="card mt"><h3>🗣️ ' + (en && !en.resultado ? 'Reprogramar la entrevista' : 'Agendar entrevista inicial') + '</h3><div class="grid g3 ag-campos"><div><label class="f">Fecha y hora</label><input class="in" type="datetime-local" id="eI" value="' + enHora(en && !en.resultado && en.inicio > Date.now() ? en.inicio : Date.now() + 86400000 - (Date.now() % 3600000)) + '"></div><div><label class="f">Entrevistador</label><select class="in" id="eE">' + opcionesEquipo((en && en.entrevistador) || pr.responsable || yo) + '</select></div><div><label class="f">Enlace (Meet, Zoom)</label><input class="in" type="url" id="eL" placeholder="https://meet.google.com/…" value="' + esc((en && en.enlace) || '') + '"></div></div>' +
+      '<button class="btn primary mt" id="eA">' + (en && !en.resultado ? 'Guardar nueva fecha' : 'Agendar entrevista') + '</button></div>';
+    var descartar = '<details class="mt"><summary class="small">Descartar a esta persona</summary><div class="copy mt"><input class="in" id="dM" placeholder="Motivo (queda en la hoja)"><button class="btn ghost" id="dD">Descartar</button></div></details>';
+    var accion = '';
+    if (f === '1 · Postulado') {
+      accion = '<div class="card mt decide"><h3>¿Lo contactamos?</h3><p class="small muted">Si dices que sí, queda una actividad «Primer contacto» con fecha límite y un responsable que recibe el recordatorio por Slack.</p>' +
+        '<div class="grid g2"><div><label class="f">Responsable</label><select class="in" id="kR">' + opcionesEquipo(pr.responsable || yo) + '</select></div><div><label class="f">Contactarlo a más tardar</label><input class="in" type="date" id="kL" value="' + enDias(r.config && r.config.CONTACTAR_DIAS || 2) + '"></div></div>' +
+        '<div class="row-sb mt"><button class="btn primary" id="kSi">✅ Sí, contactar</button><div class="copy no-contactar"><input class="in" id="kM" placeholder="Si no: motivo"><button class="btn ghost" id="kNo">✖ No contactar</button></div></div></div>';
+    } else if (f === '1a · Por contactar') {
+      accion = '<div class="grid g2 mt2-0">' + contactoForm + agendar + '</div>' + descartar;
+    } else if (f === '1b · En entrevista') {
+      accion = (en ? '<div class="notice ok mt"><b>Entrevista inicial:</b> ' + esc(hora(en.inicio)) + ' con ' + esc(x.proceso.entrevistadorNombre || en.entrevistadorNombre || '') + (en.enlace ? ' · <a href="' + esc(en.enlace) + '" target="_blank" rel="noopener">Abrir enlace ↗</a>' : '') + '</div>' : '') +
+        '<div class="card mt resultado"><h3>Resultado de la entrevista</h3><textarea class="in" id="rN" placeholder="Cómo le fue: comunicación, dominio técnico, disponibilidad…"></textarea>' +
+        '<div class="row-sb mt"><button class="btn primary" id="rSi">✅ Aprobó</button><div class="copy no-contactar"><input class="in" id="rM" placeholder="Si no: motivo"><button class="btn ghost" id="rNo">✖ No aprobó</button></div></div>' +
+        '<div id="rInv" class="inv-box card mt hidden"><h3>Crear su ruta en la plataforma</h3><div class="grid g2"><div><label class="f">Ruta</label><select class="in" id="ir"><option value="tutor"' + (rutaSug === 'tutor' ? ' selected' : '') + '>Tutor</option><option value="ventas"' + (rutaSug === 'ventas' ? ' selected' : '') + '>Ventas</option></select></div><div id="icw"><label class="f">Curso</label><select class="in" id="ic">' + Object.keys(r.cursos).map(function (k) { return '<option value="' + k + '">' + esc(r.cursos[k].nombre) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label class="f">Entrenador</label><select class="in" id="ie">' + opcionesEquipo(pr.responsable || yo, 'Sin asignar') + '</select></div><div><label class="f">Fecha límite para terminar la ruta</label><input class="in" type="date" id="il" value="' + enDias(rutaSug === 'ventas' ? (S.staff.config.PLAZO_DIAS_VENTAS || 10) : (S.staff.config.PLAZO_DIAS_TUTOR || 14)) + '"></div></div>' +
+        '<button class="btn primary mt" id="rOk">Confirmar aprobación y crear enlace</button><div id="ires"></div></div></div>' + agendar + contactoForm + descartar;
+    } else if (f === 'Descartado') {
+      accion = '<div class="notice bad mt"><div class="row-sb"><div><b>Descartado</b>' + (pr.descarte ? ' · ' + esc(pr.descarte.motivo) + '<div class="small muted">' + esc(pr.descarte.por) + ' · ' + esc(fecha(pr.descarte.fecha)) + '</div>' : '') + '</div><button class="btn sm ghost" id="dR">Reabrir</button></div></div>';
+    }
+    var tareas = (pr.tareas || []).slice().sort(function (a, b) { return (a.hecha ? 1 : 0) - (b.hecha ? 1 : 0) || a.limite - b.limite; });
+    var ahora = Date.now();
+    var act = f === 'Descartado' ? '' : '<div class="card mt"><h3>📋 Actividades y plazos</h3>' +
+      (sm && sm.pendientes.some(function (y) { return y.auto; }) ? sm.pendientes.filter(function (y) { return y.auto; }).map(function (y) { return '<div class="tarea ' + (y.vencida ? 'vencida' : '') + '"><span class="chk-ph">⏳</span><div style="flex:1"><b>' + esc(y.nombre) + '</b><div class="small muted">Automática · límite ' + esc(fecha(y.limite, true)) + '</div></div></div>'; }).join('') : '') +
+      tareas.map(function (t) { var venc = !t.hecha && t.limite < ahora; return '<div class="tarea ' + (t.hecha ? 'hecha' : venc ? 'vencida' : '') + '"><input type="checkbox" data-th="' + esc(t.id) + '"' + (t.hecha ? ' checked' : '') + ' title="Marcar como hecha"><div style="flex:1"><b>' + esc(t.nombre) + '</b><div class="small muted">' + (t.hecha ? 'Hecha ' + esc(fecha(t.hecha)) : (venc ? '⏰ Venció ' : 'Límite ') + esc(fecha(t.limite, true))) + ' · ' + esc(t.por || '') + '</div></div>' + (t.tipo ? '' : '<button class="btn ghost sm" data-tq="' + esc(t.id) + '">Quitar</button>') + '</div>'; }).join('') +
+      (!tareas.length && !(sm && sm.pendientes.length) ? '<p class="small muted">Sin actividades.</p>' : '') +
+      '<div class="grid g3 mt"><input class="in" id="tN" placeholder="Nueva actividad (ej. enviar hoja de vida)"><input class="in" type="date" id="tL" value="' + enDias(2) + '"><button class="btn dark" id="tA">Agregar con plazo</button></div></div>';
+    var hist = (pr.contactos || []).slice().reverse().map(function (c) { return '<li><div class="small"><b>' + esc(c.tipo) + '</b> · ' + fecha(c.fecha, true) + ' · ' + esc(c.por) + '</div><div>' + esc(c.nota) + '</div></li>'; }).join('');
+    return paso + sem + accion + act + (hist ? '<div class="card mt"><h3>Historial de contactos</h3><ul class="hist">' + hist + '</ul></div>' : '');
+  }
+
+  function enlazarProceso(m, x, reabrir) {
+    function enviar(q, msg, btn) {
+      if (btn) btn.disabled = true;
+      q.token = S.token; q.clave = x.clave;
+      return API.llamar('staffPostulanteAccion', q).then(function (res) {
+        toast(msg);
+        if (res.postulante) { var i = P.datos.postulantes.indexOf(x); res.postulante.plataforma = null; if (i >= 0) P.datos.postulantes[i] = res.postulante; tablero(); reabrir(res.postulante); }
+        return res;
+      }).catch(function (e) { fail(e); if (btn) btn.disabled = false; throw e; });
+    }
+    function v(id) { var el = $(id, m); return el ? el.value : ''; }
+    function on(id, fn) { var el = $(id, m); if (el) el.onclick = fn; }
+    var pRes = $('#pRes', m); if (pRes) pRes.onchange = function () { enviar({ accion: 'responsable', responsable: this.value }, 'Responsable actualizado').catch(function () { }); };
+    on('#kSi', function () { enviar({ accion: 'contactar', responsable: v('#kR'), limite: v('#kL') ? finDeDia(v('#kL')) : 0 }, 'Listo: pasa a «Por contactar»', this).catch(function () { }); });
+    on('#kNo', function () { enviar({ accion: 'descartar', motivo: v('#kM') }, 'Descartado. El motivo quedó en la hoja', this).catch(function () { }); });
+    on('#dD', function () { enviar({ accion: 'descartar', motivo: v('#dM') }, 'Descartado. El motivo quedó en la hoja', this).catch(function () { }); });
+    on('#dR', function () { enviar({ accion: 'reabrir' }, 'Reabierto', this).catch(function () { }); });
+    on('#cR', function () { enviar({ accion: 'contacto', tipo: v('#cT'), nota: v('#cN'), proximo: v('#cP') ? nueve(v('#cP')) : 0 }, 'Contacto registrado', this).catch(function () { }); });
+    on('#eA', function () { enviar({ accion: 'entrevista', inicio: inicioDe(v('#eI')), entrevistador: v('#eE'), enlace: v('#eL') }, 'Entrevista agendada. El entrevistador recibe el recordatorio por Slack', this).catch(function () { }); });
+    on('#rNo', function () { enviar({ accion: 'resultado', aprobado: false, motivo: v('#rM'), nota: v('#rN') }, 'Registrado: no aprobó', this).catch(function () { }); });
+    on('#rSi', function () { $('#rInv', m).classList.remove('hidden'); $('#rInv', m).scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    var ir = $('#ir', m); if (ir) { var sync = function () { $('#icw', m).style.visibility = ir.value === 'tutor' ? 'visible' : 'hidden'; }; ir.onchange = sync; sync(); }
+    on('#rOk', function () {
+      var b = this; b.disabled = true;
+      API.llamar('staffPostulanteAccion', { token: S.token, clave: x.clave, accion: 'resultado', aprobado: true, nota: v('#rN'), ruta: v('#ir'), curso: v('#ic'), entrenador: v('#ie'), limite: v('#il') ? finDeDia(v('#il')) : 0 }).then(function (res) {
+        $('#ires', m).innerHTML = '<div class="notice ok mt"><b>¡Aprobado!</b> Ya tiene su ruta. Envíale este enlace personal:<div class="copy mt"><input class="in" readonly value="' + esc(res.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(res.link) + '">Copiar</button></div></div>';
+        b.classList.add('hidden'); if (window.NUFx && NUFx.confeti) NUFx.confeti();
+        P.datos = null; cargarStaff().then(function () { F.vista = 'postulantes'; }).catch(function () { });
+      }).catch(function (e) { fail(e); b.disabled = false; });
+    });
+    on('#tA', function () { enviar({ accion: 'tarea', nombre: v('#tN'), limite: v('#tL') ? finDeDia(v('#tL')) : 0 }, 'Actividad agregada', this).catch(function () { }); });
+    $$('[data-th]', m).forEach(function (c) { c.onchange = function () { enviar({ accion: 'tareaHecha', id: c.getAttribute('data-th') }, c.checked ? 'Actividad hecha' : 'Actividad pendiente').catch(function () { }); }; });
+    $$('[data-tq]', m).forEach(function (c) { c.onclick = function () { enviar({ accion: 'tareaQuitar', id: c.getAttribute('data-tq') }, 'Actividad quitada', c).catch(function () { }); }; });
+  }
+
   function modalPostulante(x) {
     if (!x) return;
     var r = P.datos, pl = x.plataforma;
@@ -567,31 +669,34 @@
     function cerrar() { m.remove(); bg.remove(); }
     bg.onclick = cerrar;
     var rutaSug = x.rol.indexOf('Ventas') === 0 || x.rol.indexOf('Promotor') === 0 ? 'ventas' : 'tutor';
+    var previo = !pl && x.proceso;
     m.innerHTML = '<div class="row-sb"><div><h2 class="mb0">' + esc(x.nombre) + '</h2><div class="small muted">' + esc(x.rol) + ' · postuló ' + esc(x.fecha || '—') + (x.estadoPostulacion ? ' · estado en el formulario: ' + esc(x.estadoPostulacion) : '') + '</div></div><button class="btn ghost sm" id="mx">Cerrar</button></div>' +
       '<div class="grid g2 mt small"><div>✉️ ' + (x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : '—') + '</div><div>📱 ' + (x.telefono ? '<a href="https://wa.me/' + esc(x.telefono.replace(/[^0-9]/g, '')) + '" target="_blank" rel="noopener">' + esc(x.telefono) + '</a>' : '—') + '</div><div>📍 ' + esc([x.ciudad, x.pais].filter(String).join(', ') || '—') + '</div><div>⭐ Puntaje ' + esc(x.puntaje == null ? '—' : x.puntaje) + (x.prioridad ? ' · prioridad ' + esc(x.prioridad) : '') + '</div></div>' +
       (x.origen ? '<p class="small mt mb0"><a href="' + esc(x.origen) + '" target="_blank" rel="noopener">Ver la postulación completa ↗</a></p>' : '') +
-      '<div class="grid g2 mt"><div><label class="f">Fase</label>' + (pl ? '<div class="in ro">' + esc(x.fase) + '</div><div class="small muted">Se actualiza sola con su avance.</div>' : '<select class="in" id="mf">' + r.fasesManuales.map(function (f) { return '<option' + (f === x.fase ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select>') + '</div>' +
-      '<div><label class="f">Cuenta de Slack</label><select class="in" id="ms">' + ['', ].concat(r.slackEstados).map(function (f) { return '<option value="' + esc(f) + '"' + (f === x.slack ? ' selected' : '') + '>' + esc(f || '—') + '</option>'; }).join('') + '</select></div></div>' +
-      '<label class="f">Notas del equipo</label><textarea class="in" id="mn" placeholder="Entrevista, disponibilidad, acuerdos…">' + esc(x.notas) + '</textarea>' +
-      '<div class="row-sb mt"><span class="small muted">' + (x.actualizado ? 'Actualizado ' + esc(x.actualizado) : '') + '</span><button class="btn dark" id="mg">Guardar cambios</button></div>' +
+      (previo ? procesoHtml(x) : '') +
+      '<div class="card mt"><div class="grid g2">' + (pl ? '<div><label class="f">Fase</label><div class="in ro">' + esc(x.fase) + '</div><div class="small muted">Se actualiza sola con su avance.</div></div>' : '') +
+      '<div><label class="f">Cuenta de Slack</label><select class="in" id="ms">' + [''].concat(r.slackEstados).map(function (f) { return '<option value="' + esc(f) + '"' + (f === x.slack ? ' selected' : '') + '>' + esc(f || '—') + '</option>'; }).join('') + '</select></div></div>' +
+      '<label class="f">Notas del equipo</label><textarea class="in" id="mn" placeholder="Disponibilidad, acuerdos, observaciones…">' + esc(x.notas) + '</textarea>' +
+      '<div class="row-sb mt"><span class="small muted">' + (x.actualizado ? 'Actualizado ' + esc(x.actualizado) : '') + '</span><button class="btn dark" id="mg">Guardar notas</button></div></div>' +
       (pl ? '<div class="notice ok mt"><div class="row-sb"><div><b>En la plataforma</b> · ' + esc(pl.id) + ' · ' + pl.progreso.aprobadas + '/' + pl.progreso.total + ' etapas · ' + luz(pl.semaforo) + ' ' + esc(pl.semaforo.texto) + (pl.entrenador ? '<br>Entrenador: ' + esc(pl.entrenador) : '') + '</div><button class="btn sm primary" id="mo">Abrir su ficha</button></div></div>'
-        : '<div class="card mt inv-box"><h3>Invitar a la plataforma</h3><p class="small muted">Crea su ruta de formación y un enlace personal para enviárselo.</p><div class="grid g3"><div><label class="f">Ruta</label><select class="in" id="ir"><option value="tutor"' + (rutaSug === 'tutor' ? ' selected' : '') + '>Tutor</option><option value="ventas"' + (rutaSug === 'ventas' ? ' selected' : '') + '>Ventas</option></select></div><div id="icw"><label class="f">Curso</label><select class="in" id="ic">' + Object.keys(r.cursos).map(function (k) { return '<option value="' + k + '">' + esc(r.cursos[k].nombre) + '</option>'; }).join('') + '</select></div><div><label class="f">Entrenador</label><select class="in" id="ie"><option value="">Sin asignar</option>' + (S.staff.equipo || []).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === S.staff.staff.id ? ' selected' : '') + '>' + esc(e.nombre) + '</option>'; }).join('') + '</select></div></div><button class="btn primary mt" id="ii">Crear ruta y enlace</button><div id="ires"></div></div>');
+        : x.fase === 'Descartado' || x.fase === '1b · En entrevista' ? '' : '<details class="mt"><summary class="small">Invitar directo a la plataforma, sin entrevista</summary><div class="card mt inv-box"><p class="small muted">Crea su ruta de formación y un enlace personal para enviárselo.</p><div class="grid g3"><div><label class="f">Ruta</label><select class="in" id="jr"><option value="tutor"' + (rutaSug === 'tutor' ? ' selected' : '') + '>Tutor</option><option value="ventas"' + (rutaSug === 'ventas' ? ' selected' : '') + '>Ventas</option></select></div><div id="jcw"><label class="f">Curso</label><select class="in" id="jc">' + Object.keys(r.cursos).map(function (k) { return '<option value="' + k + '">' + esc(r.cursos[k].nombre) + '</option>'; }).join('') + '</select></div><div><label class="f">Entrenador</label><select class="in" id="je">' + opcionesEquipo(S.staff.staff.id, 'Sin asignar') + '</select></div></div><button class="btn primary mt" id="ji">Crear ruta y enlace</button><div id="jres"></div></div></details>');
     $('#mx', m).onclick = cerrar;
     $('#mg', m).onclick = function () {
-      var c = { notas: $('#mn', m).value, slack: $('#ms', m).value }; if ($('#mf', m)) c.fase = $('#mf', m).value;
+      var c = { notas: $('#mn', m).value, slack: $('#ms', m).value };
       this.disabled = true; var b = this;
       API.llamar('staffPostulante', { token: S.token, clave: x.clave, cambios: c }).then(function () {
-        x.notas = c.notas; x.slack = c.slack; if (c.fase) x.fase = c.fase; if (c.slack === 'Listo' && pl) x.fase = '6 · Activo';
-        toast('Guardado en la hoja Seguimiento'); cerrar(); tablero();
+        x.notas = c.notas; x.slack = c.slack; if (c.slack === 'Listo' && pl) x.fase = '6 · Activo';
+        toast('Guardado en la hoja Seguimiento'); b.disabled = false; tablero();
       }).catch(function (e) { fail(e); b.disabled = false; });
     };
     var mo = $('#mo', m); if (mo) mo.onclick = function () { cerrar(); abrirPersona(pl.id); };
-    var ir = $('#ir', m); if (ir) {
-      var sync = function () { $('#icw', m).style.visibility = ir.value === 'tutor' ? 'visible' : 'hidden'; }; ir.onchange = sync; sync();
-      $('#ii', m).onclick = function () {
+    if (previo) enlazarProceso(m, x, function (nuevo) { var top = m.scrollTop; cerrar(); modalPostulante(nuevo); var mm = document.querySelector('.modal.modal-wide'); if (mm) mm.scrollTop = top; });
+    var jr = $('#jr', m); if (jr) {
+      var sync = function () { $('#jcw', m).style.visibility = jr.value === 'tutor' ? 'visible' : 'hidden'; }; jr.onchange = sync; sync();
+      $('#ji', m).onclick = function () {
         this.disabled = true; var b = this;
-        API.llamar('staffPostulanteInvitar', { token: S.token, clave: x.clave, ruta: ir.value, curso: $('#ic', m).value, entrenador: $('#ie', m).value }).then(function (res) {
-          $('#ires', m).innerHTML = '<div class="notice ok mt"><b>Listo.</b> Envíale este enlace personal:<div class="copy mt"><input class="in" readonly value="' + esc(res.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(res.link) + '">Copiar</button></div></div>';
+        API.llamar('staffPostulanteInvitar', { token: S.token, clave: x.clave, ruta: jr.value, curso: $('#jc', m).value, entrenador: $('#je', m).value }).then(function (res) {
+          $('#jres', m).innerHTML = '<div class="notice ok mt"><b>Listo.</b> Envíale este enlace personal:<div class="copy mt"><input class="in" readonly value="' + esc(res.link) + '"><button class="btn ghost" data-act="copy" data-v="' + esc(res.link) + '">Copiar</button></div></div>';
           b.classList.add('hidden'); P.datos = null; cargarStaff().catch(function () { });
         }).catch(function (e) { fail(e); b.disabled = false; });
       };
