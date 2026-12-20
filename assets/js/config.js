@@ -8,6 +8,8 @@ window.NU_CONFIG = {
   REDES: [
     { tipo: 'instagram', nombre: 'Instagram', usuario: '@nuvikaedutech', url: 'https://www.instagram.com/nuvikaedutech/' },
     { tipo: 'tiktok', nombre: 'TikTok', usuario: '@nuvikaedutech', url: 'https://www.tiktok.com/@nuvikaedutech' },
+    { tipo: 'facebook', nombre: 'Facebook', usuario: 'Nuvika EduTech', url: 'https://www.facebook.com/profile.php?id=61595725297970' },
+    { tipo: 'linkedin', nombre: 'LinkedIn', usuario: 'Nuvika EduTech', url: 'https://www.linkedin.com/company/nuvika-edutech/' },
     { tipo: 'web', nombre: 'Sitio web', usuario: 'nuvika-edu.com', url: 'https://nuvika-edu.com/' }
   ]
 };
