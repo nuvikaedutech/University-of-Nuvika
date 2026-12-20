@@ -51,7 +51,7 @@
     if (act === 'demo-reset') { if (confirm('¿Borrar el progreso de la demostración?')) API.llamar('demoReiniciar').then(function () { location.href = base(); }); }
     if (act === 'go') go(b.getAttribute('data-h'));
     if (act === 'copy') copiar(b.getAttribute('data-v'));
-    if (act === 'print') window.print();
+    if (act === 'print') imprimirCert();
   });
 
   // ============================================================ PORTADA
@@ -143,6 +143,7 @@
     if (h[0] === 'entrega') return vEntrega(h[1]);
     if (h[0] === 'vivo') return vVivo(h[1]);
     if (h[0] === 'cert') return vCertPropio();
+    if (h[0] === 'kit' && S.vista.persona.ruta === 'ventas') return vKit(h[1] || 'inicio');
     vPanel();
   }
 
@@ -233,13 +234,12 @@
     var items = [];
     items.push(['💬', 'Guía para abrir Slack', guiaSlack(v), !!v.cert]);
     if (v.persona.ruta === 'ventas') {
-      if (v.recursos && v.recursos.kitVentas) items.push(['🧰', 'Kit de ventas completo', v.recursos.kitVentas, false]);
+      items.push(['🧰', 'Kit de ventas completo (interno)', '#kit', false, true]);
       items.push(['🎮', 'Presentación Unity para familias', 'recursos/kit/unity-familias.html', false]);
       items.push(['🐍', 'Python: el viaje misterioso', 'recursos/kit/python-viaje-misterioso.html', false]);
     } else if (v.persona.curso === 'unity') items.push(['🎮', 'Así presentamos Unity a las familias', 'recursos/kit/unity-familias.html', false]);
     else if (v.persona.curso === 'python') items.push(['🐍', 'Así presentamos Python a las familias', 'recursos/kit/python-viaje-misterioso.html', false]);
-    return '<div class="card recursos"><h3>Tus recursos</h3>' + items.map(function (x) { return '<a class="rlink' + (x[3] ? ' hot' : '') + '" href="' + esc(x[2]) + '" target="_blank" rel="noopener"><span class="ic">' + x[0] + '</span><span>' + esc(x[1]) + (x[3] ? '<small>Tu siguiente paso</small>' : '') + '</span></a>'; }).join('') +
-      (v.persona.ruta === 'ventas' && !(v.recursos && v.recursos.kitVentas) ? '<p class="small muted mb0 mt">Tu entrenador te comparte el kit de ventas completo (precios y comisiones). Es de uso interno.</p>' : '') + '</div>';
+    return '<div class="card recursos"><h3>Tus recursos</h3>' + items.map(function (x) { return '<a class="rlink' + (x[3] ? ' hot' : '') + (x[4] ? ' kit' : '') + '" href="' + esc(x[2]) + '"' + (x[4] ? '' : ' target="_blank" rel="noopener"') + '><span class="ic">' + x[0] + '</span><span>' + esc(x[1]) + (x[3] ? '<small>Tu siguiente paso</small>' : '') + (x[4] ? '<small>Precios, comisiones, guiones y manuales. Ya está cargado aquí.</small>' : '') + '</span></a>'; }).join('') + '</div>';
   }
   // Confeti cuando hay una etapa aprobada nueva desde la última visita.
   function celebrar(v) {
@@ -510,9 +510,49 @@
   }
 
   // ------------------------------------------------------------ certificado
+  function qrSvg(texto) {
+    if (typeof qrcode !== 'function') return '';
+    try {
+      var q = qrcode(0, 'M'); q.addData(texto); q.make();
+      var n = q.getModuleCount(), d = '';
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+      return '<svg viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges" aria-label="Código QR de verificación"><rect x="-1" y="-1" width="' + (n + 2) + '" height="' + (n + 2) + '" fill="#fff"/><path d="' + d + '" fill="#111248"/></svg>';
+    } catch (e) { return ''; }
+  }
   function htmlCert(c) {
     var url = base() + '?v=' + encodeURIComponent(c.id);
-    return '<div class="cert">' + (c.estado !== 'vigente' ? '<div class="revoked">REVOCADO</div>' : '') + '<div class="top"><img src="assets/img/logo.png" alt="Nuvika"><div class="lbl">Nuvika University</div></div><div class="mid"><div class="t">Certifica que</div><div class="name">' + esc(c.nombre) + '</div><div class="t">aprobó todas las etapas de la ruta</div><div class="title">' + esc(c.rutaNombre) + (c.cursoNombre ? ' · ' + esc(c.cursoNombre) : '') + '</div><div class="desc">' + esc(c.etapas.map(function (e) { return e.nombre + ' (' + e.puntaje + ')'; }).join(' · ')) + '</div></div><div class="bot"><div><div class="sig"><b>Coordinación académica</b><br>Nuvika · De jugadores a creadores</div></div><div class="seal"><div><b>' + c.indice + '</b><span>Índice<br>Nuvika</span></div></div><div class="right"><div class="sig"><b>' + esc(c.nivel) + '</b><br>Emitido el ' + esc(c.fecha) + '<br>Código ' + esc(c.id) + '<br><span class="small">' + esc(url.replace(/^https?:\/\//, '')) + '</span></div></div></div></div>';
+    var firma = CFG.FIRMA || { nombre: 'Nicolas Rey', cargo: 'Dirección · Nuvika', img: 'assets/img/firma-nicolas-rey.png' };
+    var ruta = esc(c.rutaNombre) + (c.cursoNombre ? ' · ' + esc(c.cursoNombre) : '');
+    var etapas = (c.etapas || []).map(function (e) { return '<span><i>' + esc(e.nombre) + '</i><b>' + esc(e.puntaje) + '</b></span>'; }).join('');
+    return '<div class="certbox"><div class="cert">' + (c.estado !== 'vigente' ? '<div class="revoked">REVOCADO</div>' : '') +
+      '<div class="cert-frame"></div><div class="cert-corner tl"></div><div class="cert-corner tr"></div><div class="cert-corner bl"></div><div class="cert-corner br"></div>' +
+      '<img class="cert-wm" src="assets/img/icono.png" alt="">' +
+      '<div class="cert-in">' +
+        '<div class="cert-head"><img src="assets/img/logo.png" alt="Nuvika"><div class="cert-uni">Nuvika University</div></div>' +
+        '<div class="cert-title">Certificado</div>' +
+        '<div class="cert-sub">de formación y certificación profesional</div>' +
+        '<div class="cert-otorga">Otorgado a</div>' +
+        '<div class="cert-name">' + esc(c.nombre) + '</div>' +
+        '<div class="cert-text">por haber aprobado con éxito todas las etapas de evaluación de la ruta <b>' + ruta + '</b>, demostrando el dominio, el criterio y el trato que exige el estándar Nuvika.</div>' +
+        (etapas ? '<div class="cert-etapas">' + etapas + '</div>' : '') +
+        '<div class="cert-foot">' +
+          '<div class="cert-sign"><img src="' + esc(firma.img) + '" alt="Firma de ' + esc(firma.nombre) + '"><div class="cert-line"></div><b>' + esc(firma.nombre) + '</b><span>' + esc(firma.cargo) + '</span></div>' +
+          '<div class="cert-seal"><div class="cert-seal-in"><small>Índice</small><b>' + esc(c.indice) + '</b><small>' + esc(c.nivel || 'Nuvika') + '</small></div></div>' +
+          '<div class="cert-verify"><div class="cert-qr">' + qrSvg(url) + '</div><div class="cert-meta"><span>Emitido</span><b>' + esc(c.fecha) + '</b><span>Código</span><b>' + esc(c.id) + '</b><span>Verificar en</span><em>' + esc(url.replace(/^https?:\/\//, '')) + '</em></div></div>' +
+        '</div>' +
+      '</div></div></div>';
+  }
+  function imprimirCert() {
+    var cert = document.querySelector('.certbox');
+    if (!cert) return window.print();
+    var root = document.createElement('div'); root.id = 'print-root'; root.appendChild(cert.cloneNode(true));
+    document.body.appendChild(root); document.body.classList.add('printing-cert');
+    var fin = function () { document.body.classList.remove('printing-cert'); if (root.parentNode) root.parentNode.removeChild(root); window.removeEventListener('afterprint', fin); };
+    window.addEventListener('afterprint', fin);
+    var imgs = root.querySelectorAll('img'), faltan = 0;
+    var listo = function () { window.print(); setTimeout(fin, 1500); };
+    Array.prototype.forEach.call(imgs, function (im) { if (!im.complete) { faltan++; im.onload = im.onerror = function () { if (--faltan === 0) listo(); }; } });
+    if (!faltan) listo();
   }
   function vCertPropio() {
     var c = S.vista.cert; if (!c) return go('#');
@@ -527,6 +567,80 @@
       document.title = 'Certificado ' + r.cert.id + ' · Nuvika University';
       app.innerHTML = topbar('<button class="btn sm primary" data-act="print">Descargar PDF</button>') + '<div class="wrap"><div class="cert-wrap">' + htmlCert(r.cert) + '</div></div>' + footer();
     }).catch(fail);
+  }
+
+
+  // ------------------------------------------------------------ kit de ventas (privado, servido por el servidor)
+  var KIT = { cache: {}, frame: null, url: null };
+  var KIT_PAGS = [['inicio', '🧰', 'Kit principal'], ['minecraft', '⛏️', 'Manual de ventas Minecraft'], ['roblox', '🧱', 'Guía del vendedor Roblox']];
+  function dirBase() { return location.origin + location.pathname.replace(/[^\/]*$/, ''); }
+  function esStaff() { return !!(S.staff && qs.get('e')); }
+  function kitIr(pag) { if (esStaff()) { F.kitPag = pag; vKit(pag); } else go('#kit' + (pag && pag !== 'inicio' ? '/' + pag : '')); }
+  function prepKit(html) {
+    var d = dirBase();
+    html = html.replace(/src="assets\/mascota-nuvika\.jpg"/g, 'src="' + d + 'assets/img/mascota.jpg"')
+      .replace(/href="materiales\/unity-csharp-pagina-familias\.html"/g, 'href="' + d + 'recursos/kit/unity-familias.html"')
+      .replace(/href="materiales\/python-vacacional-viaje-misterioso\.html"/g, 'href="' + d + 'recursos/kit/python-viaje-misterioso.html"')
+      .replace(/href="materiales\/minecraft-manual-de-ventas\.html"/g, 'href="#" data-nu-kit="minecraft"')
+      .replace(/href="materiales\/roblox-guia-del-vendedor\.pdf"/g, 'href="#" data-nu-kit="roblox"');
+    var js = '<script>document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest("a");if(!a)return;var k=a.getAttribute("data-nu-kit"),h=a.getAttribute("href")||"";' +
+      'if(k){ev.preventDefault();ev.stopPropagation();parent.postMessage({nuKit:k},"*");return;}' +
+      'if(h.charAt(0)==="#"){var t=h.length>1&&document.getElementById(decodeURIComponent(h.slice(1)));if(t){ev.preventDefault();t.scrollIntoView({behavior:"smooth",block:"start"});}return;}' +
+      'if(/^https?:/i.test(h)){a.target="_blank";a.rel="noopener";}},true);<\/script>';
+    return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, js + '</body>') : html + js;
+  }
+  window.addEventListener('message', function (e) {
+    if (KIT.frame && e.source === KIT.frame.contentWindow && e.data && typeof e.data.nuKit === 'string' && /^(inicio|minecraft|roblox)$/.test(e.data.nuKit)) kitIr(e.data.nuKit);
+  });
+  function vKit(pag) {
+    if (!/^(inicio|minecraft|roblox)$/.test(pag)) pag = 'inicio';
+    document.title = 'Kit de ventas · Nuvika University';
+    var staffMode = esStaff();
+    var d = dirBase();
+    var nav = KIT_PAGS.map(function (x) { return '<button class="kit-tab' + (x[0] === pag ? ' on' : '') + '" data-kit="' + x[0] + '"><span>' + x[1] + '</span>' + esc(x[2]) + '</button>'; }).join('') +
+      '<a class="kit-tab ext" href="' + d + 'recursos/kit/unity-familias.html" target="_blank" rel="noopener"><span>🎮</span>Unity para familias ↗</a>' +
+      '<a class="kit-tab ext" href="' + d + 'recursos/kit/python-viaje-misterioso.html" target="_blank" rel="noopener"><span>🐍</span>Python para familias ↗</a>';
+    var cab = '<div class="kit-head"><img src="' + NUMarca.pose(NUMarca.MASCOTAS.mielita, 1) + '" alt="" aria-hidden="true"><div><div class="eyebrow">Uso interno · ruta de ventas</div><h2 class="mb0">Kit de ventas Nuvika</h2><p class="muted small mb0">Precios, comisiones, guiones y manuales por curso. Es confidencial: a las familias solo se les envían las páginas de Unity y Python.</p></div></div>';
+    var cuerpo = cab + '<div class="kit-nav">' + nav + '</div><div id="kitBox" class="kit-box"><div class="loading"><div><div class="spinner"></div>Abriendo el kit…</div></div></div>';
+    if (staffMode) {
+      app.innerHTML = topbar('<span class="chip">' + esc(S.staff.staff.nombre) + '</span>') + '<div class="wrap"><div class="row-sb mt2"><div><div class="eyebrow">Panel del entrenador</div><h2 class="mb0">Certificación Nuvika</h2></div></div>' + tabsStaff() + '<div class="mt">' + cuerpo + '</div></div>' + footer();
+      enlazarTabs();
+    } else {
+      app.innerHTML = topbar() + '<div class="wrap">' + volver() + cuerpo + '</div>' + footer();
+    }
+    $$('[data-kit]').forEach(function (b) { b.onclick = function () { kitIr(b.getAttribute('data-kit')); }; });
+    var box = $('#kitBox');
+    var pinta = function (r) {
+      if (!box.isConnected) return;
+      if (KIT.url) { URL.revokeObjectURL(KIT.url); KIT.url = null; }
+      KIT.frame = null;
+      if (!r.disponible) {
+        box.innerHTML = '<div class="notice warn"><b>El kit todavía no está cargado en el servidor.</b><br>' +
+          (API.DEMO ? 'En la demostración no se muestra porque contiene precios y comisiones reales: vive solo en el servidor privado (archivo Kit.gs).' : (staffMode ? 'Agrega el archivo Kit.gs al proyecto de Apps Script y vuelve a implementar.' : 'Tu entrenador ya lo está activando. Vuelve en un rato.')) +
+          (r.enlace ? '<br><a href="' + esc(r.enlace) + '" target="_blank" rel="noopener">Abrir la copia en Drive</a>' : '') + '</div>';
+        return;
+      }
+      if (r.tipo === 'pdf') {
+        var bin = atob(r.contenido), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        KIT.url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+        box.innerHTML = '<div class="kit-pdfbar"><span>📄 Guía del vendedor Roblox (PDF)</span><a class="btn sm primary" href="' + KIT.url + '" download="Nuvika-Roblox-guia-del-vendedor.pdf">Descargar</a><a class="btn sm ghost" href="' + KIT.url + '" target="_blank" rel="noopener">Abrir en otra pestaña</a></div><iframe class="kit-frame" title="Guía del vendedor Roblox" src="' + KIT.url + '"></iframe>';
+        return;
+      }
+      box.innerHTML = '';
+      var f = document.createElement('iframe');
+      f.className = 'kit-frame'; f.title = 'Kit de ventas Nuvika';
+      f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      f.setAttribute('allow', 'clipboard-write');
+      f.setAttribute('referrerpolicy', 'no-referrer');
+      f.srcdoc = prepKit(r.contenido);
+      box.appendChild(f); KIT.frame = f;
+    };
+    if (KIT.cache[pag]) return pinta(KIT.cache[pag]);
+    API.llamar('kitVentas', { token: S.token, pagina: pag }).then(function (r) { if (r.disponible) KIT.cache[pag] = r; pinta(r); }).catch(function (e) {
+      if (!box.isConnected) return;
+      box.innerHTML = '<div class="notice bad"><b>No se pudo abrir el kit.</b><br>' + esc(/desconocid|no existe la acci|Acción/i.test(e.message) ? 'El servidor necesita la versión 2.6. Pídele al equipo que actualice la implementación.' : e.message) + '</div>';
+    });
   }
 
   // ============================================================ STAFF
@@ -553,6 +667,7 @@
       citas: (d.agenda || []).filter(function (x) { return x.reservadoPor && !x.pasado; }).length };
     if (F.vista === 'agenda') return vAgenda();
     if (F.vista === 'postulantes') return vPostulantes();
+    if (F.vista === 'kit') return vKit(F.kitPag || 'inicio');
     function embudo(rid) {
       var r = d.rutas[rid]; var de = lista.filter(function (x) { return x.ruta === rid; });
       var max = Math.max(1, de.length);
@@ -576,7 +691,7 @@
   }
   function tabsStaff() {
     var n = (S.staff.agenda || []).filter(function (x) { return x.reservadoPor && !x.pasado; }).length;
-    return '<div class="seg tabs mt" id="sv"><button data-v="candidatos" class="' + (F.vista === 'candidatos' ? 'on' : '') + '">👥 Candidatos y seguimiento</button><button data-v="postulantes" class="' + (F.vista === 'postulantes' ? 'on' : '') + '">📋 Postulantes</button><button data-v="agenda" class="' + (F.vista === 'agenda' ? 'on' : '') + '">📅 Mi agenda de examen final' + (n ? ' <span class="chip ok">' + n + '</span>' : '') + '</button></div>';
+    return '<div class="seg tabs mt" id="sv"><button data-v="candidatos" class="' + (F.vista === 'candidatos' ? 'on' : '') + '">👥 Candidatos y seguimiento</button><button data-v="postulantes" class="' + (F.vista === 'postulantes' ? 'on' : '') + '">📋 Postulantes</button><button data-v="agenda" class="' + (F.vista === 'agenda' ? 'on' : '') + '">📅 Mi agenda de examen final' + (n ? ' <span class="chip ok">' + n + '</span>' : '') + '</button><button data-v="kit" class="' + (F.vista === 'kit' ? 'on' : '') + '">🧰 Kit de ventas</button></div>';
   }
   function enlazarTabs() { $$('#sv button').forEach(function (b) { b.onclick = function () { F.vista = b.getAttribute('data-v'); vStaff(); }; }); }
 
