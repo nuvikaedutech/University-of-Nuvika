@@ -95,7 +95,6 @@
   function seccionRecursos() {
     return '<section class="block" style="padding-top:0"><div class="wrap"><div class="eyebrow">Kit de bienvenida</div><h2 class="big">Todo lo que necesitas para arrancar, en un solo lugar.</h2><div class="grid g3 mt">' +
       recurso('💬', 'Guía para abrir Slack', 'Paso a paso para activar tu cuenta en el Slack de Nuvika cuando recibas tu invitación.', guiaSlack(), 'Abrir la guía') +
-      recurso('🎮', 'Presentación Unity para familias', 'Lo que ven los papás del curso de Unity. Útil para tutores y asesores.', 'recursos/kit/unity-familias.html', 'Ver presentación') +
       recurso('🐍', 'Python: el viaje misterioso', 'Las seis misiones del curso de Python con Lila, tal como se presentan a las familias.', 'recursos/kit/python-viaje-misterioso.html', 'Ver presentación') +
       '</div><p class="small muted mt">El kit de ventas completo, con precios y comisiones, se abre desde el panel de cada asesor. No es público.</p></div></section>';
   }
@@ -274,7 +273,6 @@
     items.push(['💬', 'Guía para abrir Slack', guiaSlack(v), !!v.cert]);
     if (v.persona.ruta === 'ventas') {
       items.push(['🧰', 'Kit de ventas completo (interno)', '#kit', false, true]);
-      items.push(['🎮', 'Presentación Unity para familias', 'recursos/kit/unity-familias.html', false]);
       items.push(['🐍', 'Python: el viaje misterioso', 'recursos/kit/python-viaje-misterioso.html', false]);
     } else if (v.persona.curso === 'unity') items.push(['🎮', 'Así presentamos Unity a las familias', 'recursos/kit/unity-familias.html', false]);
     else if (v.persona.curso === 'python') items.push(['🐍', 'Así presentamos Python a las familias', 'recursos/kit/python-viaje-misterioso.html', false]);
@@ -737,6 +735,12 @@
   function kitIr(pag) { if (esStaff()) { F.kitPag = pag; vKit(pag); } else go('#kit' + (pag && pag !== 'inicio' ? '/' + pag : '')); }
   function prepKit(html) {
     var d = dirBase();
+    // Por ahora solo se venden los cursos vacacionales: se oculta el curso anual de Unity del kit.
+    html = html.replace(/<article class="card course">\s*<h3>Curso anual de Unity[\s\S]*?<\/article>\s*/g, '')
+      .replace(/<a class="file" href="materiales\/unity-csharp-pagina-familias\.html">[\s\S]*?<\/a>\s*/g, '')
+      .replace(/\{h:'Invitaci\u00f3n a clase de prueba \(Unity\)'[^\n]*\n/g, '').replace(/\{h:'Invitación a clase de prueba \(Unity\)'[^\n]*\n/g, '')
+      .replace(/Precio de Minecraft, Unity y Python/g, 'Precio de Minecraft y Python')
+      .replace(/, la página de Unity y la presentación de Python/g, ' y la presentación de Python');
     html = html.replace(/src="assets\/mascota-nuvika\.jpg"/g, 'src="' + d + 'assets/img/mascota.jpg"')
       .replace(/href="materiales\/unity-csharp-pagina-familias\.html"/g, 'href="' + d + 'recursos/kit/unity-familias.html"')
       .replace(/href="materiales\/python-vacacional-viaje-misterioso\.html"/g, 'href="' + d + 'recursos/kit/python-viaje-misterioso.html"')
@@ -757,7 +761,6 @@
     var staffMode = esStaff();
     var d = dirBase();
     var nav = KIT_PAGS.map(function (x) { return '<button class="kit-tab' + (x[0] === pag ? ' on' : '') + '" data-kit="' + x[0] + '"><span>' + x[1] + '</span>' + esc(x[2]) + '</button>'; }).join('') +
-      '<a class="kit-tab ext" href="' + d + 'recursos/kit/unity-familias.html" target="_blank" rel="noopener"><span>🎮</span>Unity para familias ↗</a>' +
       '<a class="kit-tab ext" href="' + d + 'recursos/kit/python-viaje-misterioso.html" target="_blank" rel="noopener"><span>🐍</span>Python para familias ↗</a>';
     var cab = '<div class="kit-head"><img src="' + NUMarca.pose(NUMarca.MASCOTAS.mielita, 1) + '" alt="" aria-hidden="true"><div><div class="eyebrow">Uso interno · ruta de ventas</div><h2 class="mb0">Kit de ventas Nuvika</h2><p class="muted small mb0">Precios, comisiones, guiones y manuales por curso. Es confidencial: a las familias solo se les envían las páginas de Unity y Python.</p></div></div>';
     var cuerpo = cab + '<div class="kit-nav">' + nav + '</div><div id="kitBox" class="kit-box"><div class="loading"><div><div class="spinner"></div>Abriendo el kit…</div></div></div>';
