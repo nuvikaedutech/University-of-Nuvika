@@ -53,7 +53,7 @@ var NUCore = (function () {
       etapas: [
         { id: 'formacion', tipo: 'modulos',   nombre: 'Formación esencial',         peso: 10, minimo: 80,
           desc: 'Seis módulos cortos: ADN pedagógico, clase en 4 fases, manejo de grupo, bienestar y protección, herramientas y tu curso.' },
-        { id: 'criterio',  tipo: 'examen',    nombre: 'Juicio situacional',         peso: 10, minimo: 75, preguntas: 10, minutos: 20, banco: 'sjt_tutor',
+        { id: 'criterio',  tipo: 'examen',    nombre: 'Juicio situacional',         peso: 10, minimo: 75, preguntas: 15, minutos: 25, banco: 'sjt_tutor',
           desc: 'Situaciones reales de clase. Eliges la mejor decisión. Las preguntas marcadas como línea roja (protección infantil) no admiten error.' },
         { id: 'tecnico',   tipo: 'examen',    nombre: 'Examen técnico del curso',   peso: 15, minimo: 80, preguntas: 20, minutos: 30, banco: 'curso',
           desc: 'Preguntas al azar sobre el curso que vas a dictar: herramienta, guiones, errores frecuentes y manejo de la clase.' },
@@ -281,22 +281,33 @@ var NUCore = (function () {
    * Arma un intento: elige n preguntas del banco (cubriendo secciones), baraja opciones
    * y devuelve la versión para el candidato (sin claves) y la clave privada.
    * Las preguntas de línea roja (critica: true) siempre entran si existen, hasta 3.
+   * vistas (opcional): ids que la persona ya vio en intentos anteriores; se usan
+   * solo cuando no quedan preguntas nuevas, para que cada intento sea distinto.
    */
-  function armarIntento(banco, n, semilla) {
+  function armarIntento(banco, n, semilla, vistas) {
     var rand = rng(semilla);
-    var criticas = shuffle(banco.filter(function (p) { return p.critica; }), rand).slice(0, 3);
-    var resto = banco.filter(function (p) { return criticas.indexOf(p) < 0; });
-    // reparto por sección para que el examen cubra todo el temario
-    var porSec = {};
-    shuffle(resto, rand).forEach(function (p) { (porSec[p.s || '_'] = porSec[p.s || '_'] || []).push(p); });
-    var elegidas = criticas.slice(); var secs = Object.keys(porSec);
-    while (elegidas.length < Math.min(n, banco.length)) {
-      var avanzo = false;
-      for (var i = 0; i < secs.length && elegidas.length < n; i++) {
-        var q = porSec[secs[i]].shift(); if (q) { elegidas.push(q); avanzo = true; }
-      }
-      if (!avanzo) break;
+    var visto = {}; (vistas || []).forEach(function (id) { visto[id] = true; });
+    function nuevasPrimero(lista) {
+      var a = shuffle(lista, rand);
+      return a.filter(function (p) { return !visto[p.id]; }).concat(a.filter(function (p) { return visto[p.id]; }));
     }
+    var criticas = nuevasPrimero(banco.filter(function (p) { return p.critica; })).slice(0, 3);
+    var resto = banco.filter(function (p) { return criticas.indexOf(p) < 0; });
+    var elegidas = criticas.slice(), total = Math.min(n, banco.length);
+    // reparto por sección para que el examen cubra todo el temario:
+    // primero una ronda con preguntas nuevas, luego (si faltan) con las ya vistas
+    [resto.filter(function (p) { return !visto[p.id]; }), resto.filter(function (p) { return visto[p.id]; })].forEach(function (grupo) {
+      var porSec = {};
+      shuffle(grupo, rand).forEach(function (p) { (porSec[p.s || '_'] = porSec[p.s || '_'] || []).push(p); });
+      var secs = shuffle(Object.keys(porSec), rand);
+      while (elegidas.length < total) {
+        var avanzo = false;
+        for (var i = 0; i < secs.length && elegidas.length < total; i++) {
+          var q = porSec[secs[i]].shift(); if (q) { elegidas.push(q); avanzo = true; }
+        }
+        if (!avanzo) break;
+      }
+    });
     elegidas = shuffle(elegidas, rand);
     var publicas = [], clave = [];
     elegidas.forEach(function (p, idx) {

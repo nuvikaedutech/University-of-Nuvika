@@ -306,49 +306,144 @@
     var hechos = v.modulos.filter(function (m) { return m.aprobado; }).length;
     app.innerHTML = topbar() + '<div class="wrap">' + volver() + '<div class="row-sb"><div><div class="eyebrow">Etapa 1</div><h2>' + esc(et.nombre) + '</h2><p class="muted">Lee cada módulo y aprueba su mini quiz con ' + et.minimo + ' o más. Los marcados como línea roja son la base de los exámenes.</p></div><span class="chip ' + (hechos === v.modulos.length ? 'ok' : '') + '">' + hechos + '/' + v.modulos.length + ' módulos</span></div><div class="mods mt">' +
       v.modulos.map(function (m) {
-        var mm = K.modulo(m.id), mas = mm && mm.curso ? NUMarca.porCurso(mm.curso) : null, vid = NUMarca.videoDe(m.id);
-        return '<button class="mod" data-act="go" data-h="#modulo/' + m.id + '">' + (mas ? NUMarca.avatar(mas, { cls: 'peek', pose: 1 }) : '') + '<div class="ic">' + m.icono + '</div><h3>' + esc(m.titulo) + '</h3><p class="muted small mb0">' + esc(m.resumen) + '</p><div class="foot"><span class="chip grey">' + m.minutos + ' min</span>' + (vid ? '<span class="chip vid">▶ Video</span>' : '') + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + (m.aprobado ? '<span class="chip ok">✓ ' + m.puntaje + '</span>' : m.intentos ? '<span class="chip warn">' + m.puntaje + ' · repetir</span>' : '<span class="chip">Pendiente</span>') + '</div></button>';
+        var mm = K.modulo(m.id), mas = mm && mm.curso ? NUMarca.porCurso(mm.curso) : null, nv = m.videos || 0, nvv = (m.videosVistos || []).length;
+        return '<button class="mod" data-act="go" data-h="#modulo/' + m.id + '">' + (mas ? NUMarca.avatar(mas, { cls: 'peek', pose: 1 }) : '') + '<div class="ic">' + m.icono + '</div><h3>' + esc(m.titulo) + '</h3><p class="muted small mb0">' + esc(m.resumen) + '</p><div class="foot"><span class="chip grey">' + m.minutos + ' min</span>' + (nv ? '<span class="chip vid" title="Videos obligatorios vistos">▶ ' + nvv + '/' + nv + '</span>' : '') + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + (m.aprobado ? '<span class="chip ok">✓ ' + m.puntaje + '</span>' : m.intentos ? '<span class="chip warn">' + m.puntaje + ' · repetir</span>' : '<span class="chip">Pendiente</span>') + '</div></button>';
       }).join('') + '</div></div>' + footer();
   }
 
-  /** Video real de YouTube con preguntas de autoevaluación (no cuentan para la nota). */
-  function videoHtml(id) {
-    var vd = NUMarca.videoDe(id); if (!vd) return '';
-    var url = 'https://www.youtube.com/watch?v=' + vd.id + (vd.inicio ? '&t=' + vd.inicio + 's' : '');
-    return '<div class="card mt video-card"><div class="row-sb"><div><div class="eyebrow">Video de apoyo · ' + vd.minutos + ' min</div><h2 class="mb0">▶ ' + esc(vd.titulo) + '</h2><div class="small muted">' + esc(vd.canal) + '</div></div><a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">Abrir en YouTube ↗</a></div>' +
-      '<button class="yt mt" data-yt="' + esc(vd.id) + '" data-ini="' + (vd.inicio || 0) + '" style="background-image:url(https://i.ytimg.com/vi/' + esc(vd.id) + '/hqdefault.jpg)" aria-label="Reproducir video"><span class="yt-play">▶</span></button>' +
-      '<div class="notice mt small"><b>Mientras lo ves:</b> ' + vd.observa + '</div>' +
-      '<h3 class="mt2">Preguntas del video</h3><p class="small muted">Autoevaluación: te dicen al instante si vas bien y no cuentan para la nota del módulo.</p>' +
-      vd.preguntas.map(function (q, i) { return '<div class="q vq" data-c="' + q.c + '"><div class="stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, k) { return '<button class="opt" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="exp small hidden">' + esc(q.e) + '</div></div>'; }).join('') + '</div>';
+  // ------------------------------------------------------------ videos obligatorios con pausas
+  // El video se ve completo: no se puede adelantar más allá de lo ya visto y se detiene
+  // en cada pausa con una pregunta. Si la respuesta es incorrecta se muestra la pista y
+  // se vuelve a ver ese tramo. Al terminar, el servidor revisa las respuestas y lo registra.
+  var ytCarga = null;
+  function cargarYT() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (ytCarga) return ytCarga;
+    ytCarga = new Promise(function (ok, ko) {
+      var prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) { } ok(window.YT); };
+      var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
+      s.onerror = function () { ytCarga = null; ko(new Error('yt')); };
+      document.head.appendChild(s);
+      setTimeout(function () { if (!(window.YT && window.YT.Player)) { ytCarga = null; ko(new Error('yt')); } }, 15000);
+    });
+    return ytCarga;
   }
-  function enlazarVideo() {
-    var y = $('.yt'); if (y) y.onclick = function () {
-      var f = document.createElement('iframe');
-      f.src = 'https://www.youtube-nocookie.com/embed/' + y.getAttribute('data-yt') + '?autoplay=1&rel=0&start=' + y.getAttribute('data-ini');
-      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'; f.allowFullscreen = true; f.title = 'Video de apoyo';
-      y.replaceWith(f); f.className = 'yt-frame mt';
-    };
-    $$('.vq').forEach(function (qe) {
-      var c = Number(qe.getAttribute('data-c'));
-      $$('.opt', qe).forEach(function (b) { b.onclick = function () {
-        if (qe.classList.contains('done')) return;
-        var k = Number(b.getAttribute('data-k')); qe.classList.add('done');
-        $$('.opt', qe).forEach(function (x, j) { x.disabled = true; if (j === c) x.classList.add('right'); });
-        if (k !== c) b.classList.add('wrong'); else if (window.NUFx) NUFx.confeti(40);
-        $('.exp', qe).classList.remove('hidden');
-      }; });
+  function mmss(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+
+  function videosHtml(m, est) {
+    var vids = m.videos || []; if (!vids.length) return '';
+    var vistos = est.videosVistos || [];
+    return vids.map(function (vd, i) {
+      var hecho = vistos.indexOf(vd.id) >= 0;
+      var url = 'https://www.youtube.com/watch?v=' + vd.id + (vd.inicio ? '&t=' + vd.inicio + 's' : '');
+      return '<div class="card mt video-card' + (hecho ? ' hecho' : '') + '" data-vi="' + i + '"><div class="row-sb"><div><div class="eyebrow">Video obligatorio ' + (i + 1) + ' de ' + vids.length + ' · ' + vd.minutos + ' min · ' + vd.pausas.length + ' pausas con pregunta</div><h2 class="mb0">▶ ' + esc(vd.titulo) + '</h2><div class="small muted">' + esc(vd.canal) + '</div></div><span class="chip ' + (hecho ? 'ok' : 'warn') + ' vstate">' + (hecho ? '✓ Completado' : 'Pendiente') + '</span></div>' +
+        '<div class="notice mt small"><b>Mientras lo ves:</b> ' + vd.observa + '</div>' +
+        '<div class="vp mt"><div class="vp-box"><button class="yt vp-start" style="background-image:url(https://i.ytimg.com/vi/' + esc(vd.id) + '/hqdefault.jpg)" aria-label="Reproducir video"><span class="yt-play">▶</span></button><div class="vp-q hidden"></div></div>' +
+        '<div class="vp-bar"><i class="vp-fill"></i>' + vd.pausas.map(function (pz, k) { return '<b class="vp-mark" data-k="' + k + '" style="left:' + (pz.en * 100) + '%" title="Pregunta ' + (k + 1) + '"></b>'; }).join('') + '</div>' +
+        '<div class="row-sb small muted"><span class="vp-msg">' + (hecho ? 'Ya lo completaste. Puedes volver a verlo cuando quieras.' : 'Debes verlo completo: no se puede adelantar y se detiene para preguntarte.') + '</span>' + (hecho ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="small">Abrir en YouTube ↗</a>' : '') + '</div></div></div>';
+    }).join('');
+  }
+
+  function enlazarVideos(m, est, alCompletar) {
+    var vids = m.videos || []; var vistos = (est.videosVistos || []).slice();
+    $$('.video-card[data-vi]').forEach(function (card) {
+      var vd = vids[Number(card.getAttribute('data-vi'))]; if (!vd) return;
+      var hecho = vistos.indexOf(vd.id) >= 0;
+      var box = $('.vp-box', card), qbox = $('.vp-q', card), fill = $('.vp-fill', card), msg = $('.vp-msg', card);
+      var ini = vd.inicio || 0, fin = vd.fin || 0, max = ini, resp = [], hechas = {}, player = null, timer = null, preguntando = false, enviando = false, ultimo = 0, sonando = false;
+      function dur() { return Math.max(1, fin - ini); }
+      function tPausa(k) { return ini + vd.pausas[k].en * dur(); }
+      function marcar() { $$('.vp-mark', card).forEach(function (b) { b.classList.toggle('ok', !!hechas[b.getAttribute('data-k')]); }); }
+      function preguntar(k) {
+        preguntando = true; try { player.pauseVideo(); } catch (e) { }
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+        var pz = vd.pausas[k];
+        qbox.innerHTML = '<div class="vp-qin"><div class="eyebrow">Pausa ' + (k + 1) + ' de ' + vd.pausas.length + ' · responde para continuar</div><div class="stem">' + esc(pz.q) + '</div>' +
+          pz.o.map(function (o, j) { return '<button class="opt" data-j="' + j + '"><span class="l">' + LETRAS[j] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="vp-exp small hidden"></div></div>';
+        qbox.classList.remove('hidden'); box.classList.add('preg');
+        $$('.opt', qbox).forEach(function (b) { b.onclick = function () {
+          var j = Number(b.getAttribute('data-j'));
+          $$('.opt', qbox).forEach(function (x) { x.disabled = true; });
+          var ex = $('.vp-exp', qbox); ex.classList.remove('hidden');
+          if (j === pz.c) {
+            b.classList.add('right'); hechas[k] = true; resp[k] = j; marcar();
+            ex.className = 'vp-exp small ok'; ex.innerHTML = '<b>¡Correcto!</b> ' + esc(pz.e || '') + '<div class="mt"><button class="btn primary sm vp-go">Continuar el video ▶</button></div>';
+            $('.vp-go', qbox).onclick = function () { qbox.classList.add('hidden'); box.classList.remove('preg'); preguntando = false; player.playVideo(); };
+            if (window.NUFx) NUFx.confeti(30);
+          } else {
+            b.classList.add('wrong');
+            var desde = k > 0 ? tPausa(k - 1) : ini;
+            ex.className = 'vp-exp small bad'; ex.innerHTML = '<b>No es correcto.</b> Pista: ' + esc(pz.e || 'vuelve a ver el tramo con atención.') + '<div class="mt"><button class="btn primary sm vp-back">Volver a ver desde ' + mmss(desde - ini) + ' ↺</button></div>';
+            $('.vp-back', qbox).onclick = function () { qbox.classList.add('hidden'); box.classList.remove('preg'); preguntando = false; max = desde; player.seekTo(desde, true); player.playVideo(); };
+          }
+        }; });
+      }
+      function terminar() {
+        if (hecho || enviando) return;
+        var faltan = vd.pausas.filter(function (_, k) { return !hechas[k]; }).length;
+        if (faltan) return;
+        enviando = true; msg.textContent = 'Guardando…';
+        API.llamar('videoVisto', { token: S.token, modulo: m.id, video: vd.id, respuestas: resp }).then(function (r) {
+          hecho = true; enviando = false; S.vista = r.vista; vistos.push(vd.id);
+          card.classList.add('hecho'); var st = $('.vstate', card); st.className = 'chip ok vstate'; st.textContent = '✓ Completado';
+          msg.textContent = '¡Video completado! Puedes volver a verlo cuando quieras.';
+          toast('Video completado.');
+          alCompletar(vistos);
+        }).catch(function (e) { enviando = false; msg.textContent = 'No se pudo guardar. Revisa tu conexión: se reintentará al terminar de nuevo.'; fail(e); });
+      }
+      function tick() {
+        if (!document.body.contains(card)) { clearInterval(timer); try { player.destroy(); } catch (e) { } return; }
+        if (!player || !player.getCurrentTime) return;
+        var t = player.getCurrentTime() || 0;
+        if (!fin) { var d = player.getDuration && player.getDuration(); if (d) fin = vd.fin || d; else return; }
+        // cuánto pudo avanzar de verdad desde la última revisión (sirve aunque el navegador
+        // revise con menos frecuencia, por ejemplo con la pestaña en segundo plano)
+        var ahora = Date.now(), margen = (sonando && ultimo ? (ahora - ultimo) / 1000 * (window.__vpVel || 1.6) : 0) + 2.5;
+        ultimo = ahora; try { sonando = player.getPlayerState() === 1; } catch (e) { sonando = false; }
+        if (!hecho) {
+          if (t > max + margen) { player.seekTo(max, true); msg.textContent = 'Este video no se puede adelantar: lo verás completo.'; return; }
+          if (t < ini - 1) { player.seekTo(ini, true); return; }
+          if (t > max) max = t;
+          try { if (player.getPlaybackRate && player.getPlaybackRate() > 1.5) player.setPlaybackRate(1.5); } catch (e) { }
+          if (!preguntando) for (var k = 0; k < vd.pausas.length; k++) { if (!hechas[k] && t >= tPausa(k)) { preguntar(k); break; } }
+          if (!preguntando && t >= fin - 1.5) terminar();
+        }
+        fill.style.width = Math.min(100, Math.max(0, ((hecho ? t : max) - ini) / dur() * 100)) + '%';
+      }
+      $('.vp-start', card).onclick = function () {
+        var holder = document.createElement('div'); holder.className = 'vp-frame';
+        this.replaceWith(holder); msg.textContent = 'Cargando el video…';
+        cargarYT().then(function (YT) {
+          var pv = { rel: 0, modestbranding: 1, playsinline: 1, fs: 0, autoplay: 1, start: ini, iv_load_policy: 3 };
+          if (vd.fin) pv.end = vd.fin;
+          player = new YT.Player(holder, { host: 'https://www.youtube-nocookie.com', videoId: vd.id, playerVars: pv, events: {
+            onReady: function () { msg.textContent = hecho ? 'Ya lo completaste. Puedes volver a verlo cuando quieras.' : 'Debes verlo completo: no se puede adelantar y se detiene para preguntarte.'; try { player.playVideo(); } catch (e) { } },
+            onStateChange: function (ev) { if (ev.data === 0 && !hecho) { if (!preguntando) for (var k = 0; k < vd.pausas.length; k++) { if (!hechas[k]) { preguntar(k); return; } } terminar(); } },
+            onError: function () { msg.textContent = 'YouTube no pudo reproducir este video. Avísale a tu entrenador.'; }
+          } });
+          timer = setInterval(tick, 400);
+        }).catch(function () {
+          msg.innerHTML = 'No se pudo cargar el reproductor de YouTube. Revisa tu conexión o desactiva el bloqueador de anuncios para este sitio y vuelve a intentarlo.';
+          var b = document.createElement('button'); b.className = 'btn ghost sm'; b.textContent = 'Reintentar'; b.onclick = function () { vModulo(m.id); }; msg.appendChild(document.createTextNode(' ')); msg.appendChild(b);
+        });
+      };
     });
   }
   function vModulo(id) {
     var m = K.modulo(id); if (!m) return go('#formacion');
     var est = S.vista.modulos.filter(function (x) { return x.id === id; })[0] || {};
     var resp = {};
+    var pend = est.aprobado ? 0 : (m.videos || []).filter(function (v) { return (est.videosVistos || []).indexOf(v.id) < 0; }).length;
     app.innerHTML = topbar() + '<div class="wrap"><div class="reader">' + volver('Volver a la formación', '#formacion') + '<div class="card"><div class="row-sb"><div><div class="eyebrow">' + m.minutos + ' minutos de lectura</div><h2>' + m.icono + ' ' + esc(m.titulo) + '</h2></div>' + (m.critico ? '<span class="chip bad">Línea roja</span>' : '') + '</div><p class="muted">' + esc(m.resumen) + '</p>' +
-      m.secciones.map(function (s) { return '<div class="sec"><h3>' + esc(s.t) + '</h3>' + s.html + '</div>'; }).join('') + '</div>' + videoHtml(id) +
-      '<div class="card mt"><div class="row-sb"><h2 class="mb0">Mini quiz</h2>' + (est.aprobado ? '<span class="chip ok">Aprobado con ' + est.puntaje + '</span>' : '') + '</div><p class="muted">Necesitas 80 o más. Puedes repetirlo.</p><div id="quiz">' +
+      m.secciones.map(function (s) { return '<div class="sec"><h3>' + esc(s.t) + '</h3>' + s.html + '</div>'; }).join('') + '</div>' + videosHtml(m, est) +
+      '<div class="card mt quiz-card' + (pend ? ' locked' : '') + '"><div class="quiz-lock' + (pend ? '' : ' hidden') + '">🔒 Completa ' + (pend === 1 ? 'el video' : 'los ' + pend + ' videos') + ' de arriba, respondiendo sus pausas, para desbloquear el mini quiz.</div><div class="row-sb"><h2 class="mb0">Mini quiz</h2>' + (est.aprobado ? '<span class="chip ok">Aprobado con ' + est.puntaje + '</span>' : '') + '</div><p class="muted">Necesitas 80 o más. Puedes repetirlo.</p><div id="quiz">' +
       m.quiz.map(function (q, i) { return '<div class="q" data-i="' + i + '"><div class="stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, k) { return '<button class="opt" data-k="' + k + '"><span class="l">' + LETRAS[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '<div class="exp small muted hidden"></div></div>'; }).join('') +
       '</div><div class="row-sb mt"><span id="qmsg" class="muted small"></span><button class="btn primary" id="qsend">Calificar</button></div></div></div></div>' + footer();
-    enlazarVideo();
+    enlazarVideos(m, est, function (vistos) {
+      var faltan = (m.videos || []).filter(function (v) { return vistos.indexOf(v.id) < 0; }).length;
+      if (!faltan) { var qc = $('.quiz-card'); qc.classList.remove('locked'); $('.quiz-lock', qc).classList.add('hidden'); toast('¡Videos completos! Ya puedes presentar el mini quiz.'); }
+    });
     $$('#quiz .q').forEach(function (qe) {
       $$('.opt', qe).forEach(function (b) { b.onclick = function () { $$('.opt', qe).forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); resp[qe.getAttribute('data-i')] = Number(b.getAttribute('data-k')); }; });
     });
