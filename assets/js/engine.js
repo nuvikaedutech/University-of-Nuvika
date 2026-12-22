@@ -266,12 +266,26 @@ var NUEngine = (function () {
       var porSec = {};
       r.detalle.forEach(function (d, i) { var s = it.clave[i].s || 'General'; porSec[s] = porSec[s] || { ok: 0, n: 0 }; porSec[s].n++; if (d.bien) porSec[s].ok++; });
       var debiles = Object.keys(porSec).filter(function (s) { return porSec[s].ok / porSec[s].n < 0.75; });
+      // Retroalimentación formativa: cada pregunta fallada con su tema, el porqué (si existe)
+      // y el módulo a repasar. Nunca se revela cuál era la opción correcta.
+      var mapa = (K.repaso && K.repaso[et.banco]) || {};
+      var modCurso = null; K.modulos.forEach(function (m) { if (m.curso && m.curso === p.curso && m.ruta === p.ruta) modCurso = m.id; });
+      var repaso = [], mods = {};
+      r.detalle.forEach(function (d, i) {
+        if (d.bien) return;
+        var k = it.clave[i], pub = (it.preguntas || [])[i] || {}, s = k.s || 'General';
+        var mid = mapa[s] || mapa['*'] || (et.banco === 'curso' ? modCurso : null);
+        var mm = mid && K.modulo(mid);
+        repaso.push({ q: pub.q || '', code: pub.code || null, s: s, e: k.e || '', critica: !!k.critica, blanco: d.elegida === null, modulo: mm ? mm.id : null });
+        if (mm) mods[mm.id] = (mods[mm.id] || 0) + 1;
+      });
+      var modulosRepaso = Object.keys(mods).sort(function (a, b) { return mods[b] - mods[a]; }).map(function (id) { var mm = K.modulo(id); return { id: id, titulo: mm.titulo, icono: mm.icono, fallas: mods[id] }; });
       var st = C.registrarResultado(p, et.id, r.puntaje, aprobada, t);
-      st.debiles = debiles; st.banderas = banderas;
+      st.debiles = debiles; st.banderas = banderas; st.repaso = modulosRepaso.map(function (m) { return m.id; });
       emitirSiCorresponde(p);
       S.guardarPersona(p);
       S.bitacora({ tipo: 'examen_envio', persona: p.id, detalle: et.id + ' · ' + r.puntaje + (aprobada ? ' · aprobado' : ' · no aprobado') + (banderas.length ? ' · ' + banderas.join(',') : '') });
-      return { puntaje: r.puntaje, correctas: r.correctas, total: r.total, aprobada: aprobada, minimo: et.minimo, criticasFalladas: r.fallasCriticas.length, banderas: banderas, porSeccion: porSec, debiles: debiles, vista: vista(p) };
+      return { puntaje: r.puntaje, correctas: r.correctas, total: r.total, aprobada: aprobada, minimo: et.minimo, criticasFalladas: r.fallasCriticas.length, banderas: banderas, porSeccion: porSec, debiles: debiles, repaso: repaso, modulosRepaso: modulosRepaso, vista: vista(p) };
     };
 
     A.enviarSimulador = function (q) {

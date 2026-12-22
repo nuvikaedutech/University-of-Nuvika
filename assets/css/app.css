@@ -599,3 +599,13 @@ ul.hist li::before { content: ''; position: absolute; left: -6px; top: 10px; wid
 @media (max-width: 640px) { .vp-q { align-items: flex-start; padding: 10px; } .vp-q .stem { font-size: .95rem; } .vp-q .opt { padding: 6px 8px; font-size: .85rem; } }
 .vp-box.preg { aspect-ratio: auto; min-height: max(340px, 56vw); }
 @media (min-width: 641px) { .vp-box.preg { min-height: 0; aspect-ratio: 16 / 9; } }
+.q .exp.fb { margin-top: 8px; padding: 8px 10px; border-radius: 10px; color: inherit; }
+.q .exp.fb.ok { background: #f0fdf4; color: #166534; }
+.q .exp.fb.bad { background: #fef2f2; color: #991b1b; }
+/* ---------- 2.9 · retroalimentación formativa del examen ---------- */
+.retro-card h3.mt0 { margin-top: 0; }
+.repaso-mods { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.repaso-mods .chip { margin-left: 4px; }
+.retro { border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+.retro.crit { border-color: #fecaca; background: #fffafa; }
+.retro .why { margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; }

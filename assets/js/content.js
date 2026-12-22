@@ -46,8 +46,8 @@ var NUContent = (function () {
       quiz: [
         { q: '¿Qué fase ocupa más tiempo en una clase Nuvika?', o: ['Concepto (teoría)', 'Práctica y código', 'Conexión', 'Cierre'], c: 1, e: '55 % del tiempo es práctica.' },
         { q: 'Vas 15 minutos atrasado. ¿Qué recortas primero?', o: ['El guardado del proyecto', 'El cierre y el reto para casa', 'La extensión opcional para quien va rápido', 'La revisión de errores'], c: 2, e: 'Nunca se recorta guardar ni cerrar.' },
-        { q: '¿Qué significa «yo lo hago, tú lo haces»?', o: ['El tutor hace toda la práctica', 'El tutor hace un paso, todos lo replican y luego se avanza', 'Los estudiantes trabajan solos', 'Se graba y se mira después'], c: 1 },
-        { q: '¿Cómo debe ser el cierre ideal?', o: ['El tutor resume todo', 'El estudiante recapitula con sus palabras, se celebra el logro y queda un reto claro', 'Se termina cuando suena la hora', 'Se asigna una tarea larga'], c: 1 }
+        { q: '¿Qué significa «yo lo hago, tú lo haces»?', o: ['El tutor hace toda la práctica', 'El tutor hace un paso, todos lo replican y luego se avanza', 'Los estudiantes trabajan solos', 'Se graba y se mira después'], c: 1, e: 'Modelas un paso corto, todos lo repiten en su pantalla y solo entonces avanzas: nadie se queda atrás.' },
+        { q: '¿Cómo debe ser el cierre ideal?', o: ['El tutor resume todo', 'El estudiante recapitula con sus palabras, se celebra el logro y queda un reto claro', 'Se termina cuando suena la hora', 'Se asigna una tarea larga'], c: 1, e: 'Cuando el estudiante lo dice con sus palabras, el aprendizaje se fija y tú compruebas qué entendió.' }
       ]
     },
     {
@@ -61,10 +61,10 @@ var NUContent = (function () {
         { t: 'Caso 4 · El que se frustra', html: '<p>Valida primero («Es normal que no salga a la primera; a los creadores de juegos les pasa todo el tiempo»), luego reduce el reto a lo mínimo y celebra el primer avance. Cada guía trae la columna <b>«Si necesita apoyo»</b>: basta con suelo + camino + un objeto.</p>' }
       ],
       quiz: [
-        { q: 'Lucas apagó la cámara y no responde. ¿Primera acción?', o: ['Ignorarlo para no exponerlo', 'Llamarlo por su nombre con una pregunta motivadora y darle un rol activo', 'Sacarlo de la clase', 'Escribirle a la familia en ese momento'], c: 1 },
-        { q: 'Un estudiante ansioso se pierde con instrucciones largas. ¿Qué haces?', o: ['Repites todo más rápido', 'Fraccionas: un paso por acción y compruebas qué ve', 'Le envías un video', 'Le pides que espere al final'], c: 1 },
-        { q: 'Mateo terminó antes que todos. ¿Qué es lo mejor?', o: ['Que espere en silencio', 'Darle la extensión «si va rápido» o un rol de ayudante sin tocar proyectos ajenos', 'Pasar al tema siguiente con todo el grupo', 'Terminar la clase antes'], c: 1 },
-        { q: 'Sofía dice «soy mala para esto». ¿Qué respondes primero?', o: ['«No es para tanto»', 'Validas su emoción y reduces el reto a algo alcanzable', '«Mira cómo lo hizo Mateo»', 'Le resuelves el problema'], c: 1 }
+        { q: 'Lucas apagó la cámara y no responde. ¿Primera acción?', o: ['Ignorarlo para no exponerlo', 'Llamarlo por su nombre con una pregunta motivadora y darle un rol activo', 'Sacarlo de la clase', 'Escribirle a la familia en ese momento'], c: 1, e: 'Nombrarlo con calma y darle un rol lo reconecta sin exponerlo frente al grupo.' },
+        { q: 'Un estudiante ansioso se pierde con instrucciones largas. ¿Qué haces?', o: ['Repites todo más rápido', 'Fraccionas: un paso por acción y compruebas qué ve', 'Le envías un video', 'Le pides que espere al final'], c: 1, e: 'Las instrucciones cortas y comprobadas bajan la ansiedad y evitan que se pierda.' },
+        { q: 'Mateo terminó antes que todos. ¿Qué es lo mejor?', o: ['Que espere en silencio', 'Darle la extensión «si va rápido» o un rol de ayudante sin tocar proyectos ajenos', 'Pasar al tema siguiente con todo el grupo', 'Terminar la clase antes'], c: 1, e: 'El reto extra lo mantiene aprendiendo; tocar proyectos ajenos le quita la autoría a otros.' },
+        { q: 'Sofía dice «soy mala para esto». ¿Qué respondes primero?', o: ['«No es para tanto»', 'Validas su emoción y reduces el reto a algo alcanzable', '«Mira cómo lo hizo Mateo»', 'Le resuelves el problema'], c: 1, e: 'Primero la emoción, luego un reto pequeño que pueda lograr para recuperar la confianza.' }
       ]
     },
     {
@@ -80,10 +80,10 @@ var NUContent = (function () {
       ],
       quiz: [
         { q: 'Al final de clase, una estudiante te escribe que un adulto en un juego le pidió fotos. ¿Qué haces?', o: ['Le dices que lo bloquee y sigues la clase', 'La escuchas con calma, no la interrogas, no prometes secreto e informas a coordinación de inmediato', 'Le pides capturas de la conversación para investigar tú', 'Esperas a la próxima clase para ver si se repite'], c: 1, e: 'Riesgo para la integridad: coordinación actúa de inmediato.' },
-        { q: 'Un estudiante te pide que no le cuentes a nadie que lo molestan en el colegio. ¿Qué respondes?', o: ['«Prometido, queda entre nosotros»', '«Gracias por contármelo. Para cuidarte necesito contárselo a una persona de Nuvika que sabe ayudar»', 'Le preguntas los nombres de quienes lo molestan', 'Cambias de tema'], c: 1 },
-        { q: 'Notaste que un niño se distrae mucho. ¿Qué es correcto?', o: ['Decirle a la familia que puede tener TDAH', 'Registrarlo como observación solo si fue muy notorio y constante, sin diagnosticar', 'Publicarlo en el grupo de tutores con su nombre', 'Ignorarlo siempre'], c: 1 },
-        { q: '¿Dónde NO deben compartirse informes o capturas con datos de estudiantes?', o: ['En la carpeta privada de Drive autorizada', 'En grupos de mensajería o repositorios públicos', 'Con coordinación', 'En el informe a la familia del propio niño'], c: 1 },
-        { q: 'Si coordinación detecta un riesgo para la integridad de un niño en Colombia, ¿qué línea aparece en el protocolo?', o: ['ICBF 141', '123 de tránsito', 'La línea de ventas', 'Ninguna, solo se espera'], c: 0 }
+        { q: 'Un estudiante te pide que no le cuentes a nadie que lo molestan en el colegio. ¿Qué respondes?', o: ['«Prometido, queda entre nosotros»', '«Gracias por contármelo. Para cuidarte necesito contárselo a una persona de Nuvika que sabe ayudar»', 'Le preguntas los nombres de quienes lo molestan', 'Cambias de tema'], c: 1, e: 'Nunca se promete secreto: la protección del niño va primero y coordinación sabe cómo actuar.' },
+        { q: 'Notaste que un niño se distrae mucho. ¿Qué es correcto?', o: ['Decirle a la familia que puede tener TDAH', 'Registrarlo como observación solo si fue muy notorio y constante, sin diagnosticar', 'Publicarlo en el grupo de tutores con su nombre', 'Ignorarlo siempre'], c: 1, e: 'El tutor observa y registra hechos; no diagnostica. Solo lo notorio y constante se reporta.' },
+        { q: '¿Dónde NO deben compartirse informes o capturas con datos de estudiantes?', o: ['En la carpeta privada de Drive autorizada', 'En grupos de mensajería o repositorios públicos', 'Con coordinación', 'En el informe a la familia del propio niño'], c: 1, e: 'Los datos de menores solo se comparten por los canales oficiales y con quien los necesita.' },
+        { q: 'Si coordinación detecta un riesgo para la integridad de un niño en Colombia, ¿qué línea aparece en el protocolo?', o: ['ICBF 141', '123 de tránsito', 'La línea de ventas', 'Ninguna, solo se espera'], c: 0, e: 'Es la línea del ICBF que aparece en el protocolo. Coordinación es quien la activa.' }
       ]
     },
     {
@@ -96,10 +96,10 @@ var NUContent = (function () {
         { t: 'Evaluación de la clase demo', html: '<p>En la clase demo el estudiante llena su bitácora guiada por Cuny (12 frases, bienestar, intereses y dibujos) y el tutor completa la observación. El informe para la familia es <b>preliminar</b>, empieza por los logros y presenta el curso recomendado. El criterio del tutor prevalece sobre el cálculo.</p>' }
       ],
       quiz: [
-        { q: '¿Cuál es tu primera fuente de consulta para protocolos y guías?', o: ['Notion', 'YouTube', 'Un grupo de WhatsApp', 'El chat de Roblox'], c: 0 },
-        { q: '¿Quién comparte la pantalla durante la práctica?', o: ['Siempre el tutor', 'El estudiante, para que el tutor vea y guíe', 'Nadie', 'La familia'], c: 1 },
-        { q: 'El informe de la clase demo para la familia…', o: ['Es un diagnóstico psicológico', 'Es preliminar y empieza por los logros', 'Solo muestra fallas', 'Lo escribe ventas'], c: 1 },
-        { q: '¿Con cuánta anticipación te conectas?', o: ['Justo a la hora', '15 minutos antes', '5 minutos después', 'Cuando lleguen los estudiantes'], c: 1 }
+        { q: '¿Cuál es tu primera fuente de consulta para protocolos y guías?', o: ['Notion', 'YouTube', 'Un grupo de WhatsApp', 'El chat de Roblox'], c: 0, e: 'Notion tiene las guías y protocolos oficiales: consúltalo antes de preguntar o improvisar.' },
+        { q: '¿Quién comparte la pantalla durante la práctica?', o: ['Siempre el tutor', 'El estudiante, para que el tutor vea y guíe', 'Nadie', 'La familia'], c: 1, e: 'Si el estudiante comparte, ves lo que hace y lo guías sin hacer el trabajo por él.' },
+        { q: 'El informe de la clase demo para la familia…', o: ['Es un diagnóstico psicológico', 'Es preliminar y empieza por los logros', 'Solo muestra fallas', 'Lo escribe ventas'], c: 1, e: 'Es una observación de una sola clase: preliminar, y siempre empieza por lo que el niño logró.' },
+        { q: '¿Con cuánta anticipación te conectas?', o: ['Justo a la hora', '15 minutos antes', '5 minutos después', 'Cuando lleguen los estudiantes'], c: 1, e: 'Con 15 minutos pruebas audio, cámara, Zoom y materiales antes de que entren los niños.' }
       ]
     },
     {
@@ -135,11 +135,11 @@ var NUContent = (function () {
         { t: 'El reto de la clase 5', html: '<p>En el tesoro se verifica que quien toca es un jugador con <code>FindFirstChild("Humanoid")</code>. La puerta se busca con <code>workspace:WaitForChild("PuertaSecreta")</code>: debe llamarse exactamente así y estar directamente en Workspace, si no aparece «Infinite yield possible». La condición de éxito tiene que <b>verse</b> en el juego: un print en Output no lo ve el jugador.</p>' }
       ],
       quiz: [
-        { q: 'Al pulsar Play, la cabaña se desarma. ¿Qué falta?', o: ['Group', 'Anchor', 'Un Script', 'ClockTime'], c: 1 },
-        { q: '¿Dónde se inserta el Script de la pieza mágica?', o: ['En ServerStorage', 'Dentro de la pieza, en Explorer', 'En Lighting', 'En un LocalScript del jugador'], c: 1 },
-        { q: 'Output dice «Infinite yield possible on PuertaSecreta». ¿Causa probable?', o: ['El tesoro no tiene Anchor', 'La puerta no se llama exactamente así o está dentro de un grupo', 'Falta print', 'El ClockTime está en 0'], c: 1 },
-        { q: '¿Qué valor de ClockTime da un atardecer?', o: ['0', '14', '17.5', '24'], c: 2 },
-        { q: '¿Qué hace FindFirstChild("Humanoid") en el script del tesoro?', o: ['Cambia el color', 'Comprueba que lo tocó un jugador y no otra pieza', 'Hace invisible el tesoro', 'Guarda el juego'], c: 1 }
+        { q: 'Al pulsar Play, la cabaña se desarma. ¿Qué falta?', o: ['Group', 'Anchor', 'Un Script', 'ClockTime'], c: 1, e: 'Anchored fija las piezas: sin ella, la gravedad las mueve al dar Play.' },
+        { q: '¿Dónde se inserta el Script de la pieza mágica?', o: ['En ServerStorage', 'Dentro de la pieza, en Explorer', 'En Lighting', 'En un LocalScript del jugador'], c: 1, e: 'El script va dentro de la pieza para que script.Parent sea esa pieza.' },
+        { q: 'Output dice «Infinite yield possible on PuertaSecreta». ¿Causa probable?', o: ['El tesoro no tiene Anchor', 'La puerta no se llama exactamente así o está dentro de un grupo', 'Falta print', 'El ClockTime está en 0'], c: 1, e: 'WaitForChild espera un objeto con ese nombre exacto; si cambia el nombre o está dentro de un grupo, nunca lo encuentra.' },
+        { q: '¿Qué valor de ClockTime da un atardecer?', o: ['0', '14', '17.5', '24'], c: 2, e: 'ClockTime usa horas del día: 17.5 son las 5:30 p. m., un atardecer.' },
+        { q: '¿Qué hace FindFirstChild("Humanoid") en el script del tesoro?', o: ['Cambia el color', 'Comprueba que lo tocó un jugador y no otra pieza', 'Hace invisible el tesoro', 'Guarda el juego'], c: 1, e: 'Solo los personajes tienen Humanoid: así el tesoro reacciona a jugadores y no a cualquier pieza.' }
       ]
     },
     {
@@ -153,10 +153,10 @@ var NUContent = (function () {
         { t: 'Clases 5 y 6', html: '<p>Partículas que explotan al dar Play: desactivar <b>Play On Awake</b>. Cuadrados rosados: material/shader incompatible. Música que se repite: <b>Loop</b>. Para enviar el juego a la familia se comparte la <b>carpeta completa de la compilación</b> (comprimida), no solo el .exe.</p>' }
       ],
       quiz: [
-        { q: '¿Qué panel muestra la lista de objetos del mundo?', o: ['Inspector', 'Hierarchy', 'Project', 'Console'], c: 1 },
-        { q: 'La moneda debe atravesarse y sumar puntos. ¿Cómo es su collider?', o: ['Normal, sin Is Trigger', 'Con Is Trigger', 'Sin collider', 'Mesh Collider sólido'], c: 1 },
-        { q: '¿Para qué se usa Time.deltaTime en Moneda?', o: ['Para que gire igual sin importar los FPS', 'Para destruirla', 'Para sumar puntos', 'Para el sonido'], c: 0 },
-        { q: 'Las chispas explotan apenas se pulsa Play. ¿Qué casilla revisar?', o: ['Loop', 'Play On Awake', 'Is Trigger', 'Static'], c: 1 }
+        { q: '¿Qué panel muestra la lista de objetos del mundo?', o: ['Inspector', 'Hierarchy', 'Project', 'Console'], c: 1, e: 'Hierarchy lista los objetos de la escena; Project muestra los archivos.' },
+        { q: 'La moneda debe atravesarse y sumar puntos. ¿Cómo es su collider?', o: ['Normal, sin Is Trigger', 'Con Is Trigger', 'Sin collider', 'Mesh Collider sólido'], c: 1, e: 'Is Trigger detecta el contacto sin bloquear al jugador.' },
+        { q: '¿Para qué se usa Time.deltaTime en Moneda?', o: ['Para que gire igual sin importar los FPS', 'Para destruirla', 'Para sumar puntos', 'Para el sonido'], c: 0, e: 'deltaTime ajusta el giro al tiempo real de cada frame, así gira igual en cualquier computador.' },
+        { q: 'Las chispas explotan apenas se pulsa Play. ¿Qué casilla revisar?', o: ['Loop', 'Play On Awake', 'Is Trigger', 'Static'], c: 1, e: 'Play On Awake hace que las partículas empiecen apenas inicia la escena.' }
       ]
     },
     {
@@ -171,10 +171,10 @@ var NUContent = (function () {
       ],
       quiz: [
         { q: '¿Cómo consigues la cuenta de Minecraft Education para practicar y presentar el examen?', o: ['Creo una cuenta personal', 'Se la pido a mi entrenador', 'Uso la cuenta de un estudiante', 'Compro una licencia'], c: 1, e: 'La cuenta la entrega tu entrenador y tiene intentos limitados.' },
-        { q: 'Un estudiante copia 10 veces la misma instrucción al agente. ¿Qué concepto le presentas?', o: ['Variables', 'Ciclos o bucles', 'Coordenadas', 'Depuración'], c: 1 },
-        { q: '«Si hay lava adelante, el agente gira». ¿Qué concepto es?', o: ['Lógica condicional', 'Secuencia', 'Ciclo', 'Coordenadas'], c: 0 },
-        { q: 'El programa del agente no hace lo esperado. ¿Qué etapa trabajas?', o: ['Depuración: observar, encontrar la causa y probar', 'Borrar todo', 'Cambiar de mundo', 'Pasar al siguiente tema'], c: 0 },
-        { q: '¿Cuál es la edad orientativa del programa?', o: ['5 a 7 años', '8 a 12 años', '16 a 18 años', 'Adultos'], c: 1 }
+        { q: 'Un estudiante copia 10 veces la misma instrucción al agente. ¿Qué concepto le presentas?', o: ['Variables', 'Ciclos o bucles', 'Coordenadas', 'Depuración'], c: 1, e: 'Repetir una instrucción muchas veces es la señal para introducir un ciclo.' },
+        { q: '«Si hay lava adelante, el agente gira». ¿Qué concepto es?', o: ['Lógica condicional', 'Secuencia', 'Ciclo', 'Coordenadas'], c: 0, e: '«Si pasa algo, entonces…» es una condición.' },
+        { q: 'El programa del agente no hace lo esperado. ¿Qué etapa trabajas?', o: ['Depuración: observar, encontrar la causa y probar', 'Borrar todo', 'Cambiar de mundo', 'Pasar al siguiente tema'], c: 0, e: 'Depurar es observar, encontrar la causa, cambiar una cosa y volver a probar.' },
+        { q: '¿Cuál es la edad orientativa del programa?', o: ['5 a 7 años', '8 a 12 años', '16 a 18 años', 'Adultos'], c: 1, e: 'El programa está pensado para 8 a 12 años; 13 según el caso.' }
       ]
     },
     {
@@ -188,10 +188,10 @@ var NUContent = (function () {
         { t: 'Pixel-Py-Lab', html: '<p>Laboratorio en el navegador: código, editor de pixel art, creador de melodías y juego, sin instalar nada, sin cuentas, sin chat ni publicidad. El proyecto se guarda localmente: <b>guardar al cerrar cada clase</b> es parte del logro mínimo.</p>' }
       ],
       quiz: [
-        { q: 'Lila suma -10 puntos al recoger un cristal. ¿Qué paso de la metodología viene después de «Observar»?', o: ['Probar', 'Encontrar dónde está el problema', 'Borrar el juego', 'Publicar'], c: 1 },
-        { q: '¿Cuántas fallas intencionales tiene la versión beta?', o: ['5', '10', '15', '30'], c: 2 },
-        { q: '¿Qué NO tiene Pixel-Py-Lab?', o: ['Editor de pixel art', 'Chat y publicidad', 'Creador de música', 'Editor de código'], c: 1 },
-        { q: 'Un estudiante faltó a la sesión 3. ¿Qué pasa?', o: ['Pierde el curso', 'Recibe una copia del proyecto y la tutora lo pone al día', 'Debe empezar de cero', 'Se le cobra la clase'], c: 1 }
+        { q: 'Lila suma -10 puntos al recoger un cristal. ¿Qué paso de la metodología viene después de «Observar»?', o: ['Probar', 'Encontrar dónde está el problema', 'Borrar el juego', 'Publicar'], c: 1, e: 'Observar, encontrar, modificar y probar: después de ver el problema hay que ubicar la línea.' },
+        { q: '¿Cuántas fallas intencionales tiene la versión beta?', o: ['5', '10', '15', '30'], c: 2, e: 'La versión beta trae 15 fallas: una por reto.' },
+        { q: '¿Qué NO tiene Pixel-Py-Lab?', o: ['Editor de pixel art', 'Chat y publicidad', 'Creador de música', 'Editor de código'], c: 1, e: 'Pixel-Py-Lab no tiene chat ni publicidad: es un entorno seguro para menores.' },
+        { q: 'Un estudiante faltó a la sesión 3. ¿Qué pasa?', o: ['Pierde el curso', 'Recibe una copia del proyecto y la tutora lo pone al día', 'Debe empezar de cero', 'Se le cobra la clase'], c: 1, e: 'Nadie pierde el curso por faltar: recibe la copia del proyecto y la tutora lo pone al día.' }
       ]
     },
 
@@ -206,10 +206,10 @@ var NUContent = (function () {
         { t: 'Lo que te pedimos', html: '<ul class="check"><li><b>Registrar cada contacto</b>: quién lo trajo y quién cerró. Sin registro no hay forma de asignar la comisión.</li><li><b>No inventar</b> precios, descuentos, horarios ni políticas: «Lo confirmo con el equipo y te escribo hoy».</li><li><b>Cuidar los datos</b> de los niños y sus familias: solo para la venta, nunca con terceros.</li><li><b>Avisar a coordinación el mismo día</b> si una familia cuenta una situación de riesgo.</li><li>Si usas tu WhatsApp, preséntate siempre como asesor/a de Nuvika y usa los mensajes oficiales.</li></ul>' }
       ],
       quiz: [
-        { q: 'Cerraste una venta pero no registraste quién trajo el contacto. ¿Qué pasa?', o: ['Nada', 'No hay forma de asignar la comisión', 'Nuvika la asigna al azar', 'Se paga doble'], c: 1 },
-        { q: 'Una familia pregunta por un descuento que no está escrito. ¿Respuesta?', o: ['Ofreces 10 % para cerrar', '«Lo confirmo con el equipo y te escribo hoy»', '«No hay descuentos nunca»', 'Ignoras la pregunta'], c: 1 },
-        { q: '¿Sobre qué se calcula la comisión?', o: ['Sobre lo cotizado', 'Sobre lo efectivamente cobrado', 'Sobre los contactos', 'Sobre los mensajes enviados'], c: 1 },
-        { q: 'Atiendes desde tu WhatsApp personal. ¿Qué es obligatorio?', o: ['Nada', 'Presentarte como asesor/a de Nuvika y usar precios y mensajes oficiales', 'Usar otro nombre', 'Cobrar tú directamente'], c: 1 }
+        { q: 'Cerraste una venta pero no registraste quién trajo el contacto. ¿Qué pasa?', o: ['Nada', 'No hay forma de asignar la comisión', 'Nuvika la asigna al azar', 'Se paga doble'], c: 1, e: 'Sin registro de quién trajo y quién cerró el contacto no se puede asignar la comisión.' },
+        { q: 'Una familia pregunta por un descuento que no está escrito. ¿Respuesta?', o: ['Ofreces 10 % para cerrar', '«Lo confirmo con el equipo y te escribo hoy»', '«No hay descuentos nunca»', 'Ignoras la pregunta'], c: 1, e: 'Nunca prometas lo que no está escrito: confirma con el equipo y responde el mismo día.' },
+        { q: '¿Sobre qué se calcula la comisión?', o: ['Sobre lo cotizado', 'Sobre lo efectivamente cobrado', 'Sobre los contactos', 'Sobre los mensajes enviados'], c: 1, e: 'La comisión sale de lo que la familia efectivamente pagó.' },
+        { q: 'Atiendes desde tu WhatsApp personal. ¿Qué es obligatorio?', o: ['Nada', 'Presentarte como asesor/a de Nuvika y usar precios y mensajes oficiales', 'Usar otro nombre', 'Cobrar tú directamente'], c: 1, e: 'La familia debe saber que habla con Nuvika, y la información que recibe debe ser la oficial.' }
       ]
     },
     {
@@ -217,18 +217,18 @@ var NUContent = (function () {
       titulo: 'Qué vendemos',
       resumen: 'Las fichas de Roblox, Minecraft, Unity y Python: para quién es cada uno, qué se necesita y la frase central.',
       secciones: [
-        { t: 'Vacaciones con Roblox', html: '<p>6 clases en vivo de 90 min. Introductorio. El niño construye en Roblox Studio un destino vacacional 3D y lo programa con sus primeros scripts en Luau. Cierre: «El gran estreno», presenta su juego a la familia. <b>USD 180</b> el curso completo. En casa: PC Windows o Mac (no tablet, celular ni Chromebook), internet estable, Roblox Studio (gratis) y cuenta de Roblox. Debe leer con fluidez y usar mouse y teclado.</p><blockquote>«Tu hijo ya pasa horas en Roblox. En estas vacaciones, en vez de solo jugar juegos de otros, va a construir y programar el suyo, con un tutor que lo acompaña en vivo.»</blockquote>' },
+        { t: 'Vacaciones con Roblox', html: '<p>6 clases en vivo de 90 min. Introductorio. El niño construye en Roblox Studio un destino vacacional 3D y lo programa con sus primeros scripts en Luau. Cierre: «El gran estreno», presenta su juego a la familia. En casa: PC Windows o Mac (no tablet, celular ni Chromebook), internet estable, Roblox Studio (gratis) y cuenta de Roblox. Debe leer con fluidez y usar mouse y teclado.</p><blockquote>«Tu hijo ya pasa horas en Roblox. En estas vacaciones, en vez de solo jugar juegos de otros, va a construir y programar el suyo, con un tutor que lo acompaña en vivo.»</blockquote>' },
         { t: 'Programa Minecraft', html: '<p>Minecraft Education: de construir a mano a planificar instrucciones y programar (coordenadas, secuencias, ciclos, variables, condicionales, depuración). 8 a 12 años (13 según el caso). Clases en vivo; grabación a solicitud. Diferencial: atención personalizada y acompañamiento psicosocial.</p><blockquote>«Su hijo ya conoce el mundo de Minecraft. Ahora puede descubrir cómo diseñarlo, modificarlo y darle instrucciones para que sus ideas cobren vida.»</blockquote>' },
         { t: 'Curso anual de Unity y C#', html: '<p>12 a 17 años, desde cero. 12 meses, 48 clases, una clase en vivo de 90 min por semana. Proyectos: robots, nave mensajera 3D, templo de mecanismos, rescate submarino 2D, cooperativo y taller de IA, juego propio. Clase gratuita en familia de 60 min.</p><blockquote>«En la primera clase tu hijo construye un robot y lo hace crecer cambiando un número en el código. Al terminar el curso, presenta un juego propio.»</blockquote>' },
         { t: 'Python vacacional: Viaje misterioso', html: '<p>Desde 12 años, sin experiencia. 6 sesiones de 90 min (9 horas). Una tutora por cada 5 o 6 estudiantes. Pixel-Py-Lab en el navegador: sin instalar, sin cuentas, sin chat ni publicidad. Si falta, recibe una copia del proyecto.</p><blockquote>«De jugar videojuegos a crear el suyo: en 6 sesiones convierte un juego con fallas en una creación propia, completa y personalizada.»</blockquote>' },
-        { t: 'Colegios', html: '<p>Puedes conseguir o atender colegios, pero <b>antes de cotizar</b> pide a coordinación la propuesta y el precio. Los precios de Minecraft, Unity y Python, la moneda local, los medios de pago, las grabaciones y las devoluciones se confirman con coordinación.</p>' }
+        { t: 'Colegios', html: '<p>Puedes conseguir o atender colegios, pero <b>antes de cotizar</b> pide a coordinación la propuesta y el precio. <b>Los precios no se memorizan ni se inventan</b>: los da siempre el material oficial vigente o coordinación, igual que la moneda local, los medios de pago, las grabaciones y las devoluciones se confirman con coordinación.</p>' }
       ],
       quiz: [
-        { q: 'Una familia solo tiene una tablet. ¿Puede tomar Vacaciones con Roblox?', o: ['Sí', 'No: Roblox Studio necesita PC Windows o Mac', 'Sí, con el celular', 'Solo con Chromebook'], c: 1 },
-        { q: '¿Para qué edades es el curso anual de Unity y C#?', o: ['6 a 9', '8 a 12', '12 a 17', 'Adultos'], c: 2 },
-        { q: '¿Qué curso no requiere instalar nada ni crear cuentas?', o: ['Roblox', 'Unity', 'Python · Viaje misterioso', 'Minecraft'], c: 2 },
-        { q: 'Un colegio pide precio para 200 estudiantes. ¿Qué haces?', o: ['Multiplicas el precio individual por 200', 'Pides a coordinación la propuesta y el precio antes de cotizar', 'Ofreces el valor de referencia de comisiones', 'Le dices que no atendemos colegios'], c: 1 },
-        { q: '¿Cuánto cuesta Vacaciones con Roblox?', o: ['USD 30', 'USD 180 el curso completo', 'USD 500', 'Es gratis'], c: 1 }
+        { q: 'Una familia solo tiene una tablet. ¿Puede tomar Vacaciones con Roblox?', o: ['Sí', 'No: Roblox Studio necesita PC Windows o Mac', 'Sí, con el celular', 'Solo con Chromebook'], c: 1, e: 'Roblox Studio solo funciona en PC Windows o Mac.' },
+        { q: '¿Para qué edades es el curso anual de Unity y C#?', o: ['6 a 9', '8 a 12', '12 a 17', 'Adultos'], c: 2, e: 'El curso anual de Unity es para 12 a 17 años.' },
+        { q: '¿Qué curso no requiere instalar nada ni crear cuentas?', o: ['Roblox', 'Unity', 'Python · Viaje misterioso', 'Minecraft'], c: 2, e: 'Pixel-Py-Lab funciona en el navegador, sin instalar nada ni crear cuentas.' },
+        { q: 'Un colegio quiere el curso para 200 estudiantes. ¿Qué haces?', o: ['Le das una cifra aproximada para no perderlo', 'Pides a coordinación la propuesta antes de responder', 'Le dices que no atendemos colegios', 'Le pides que busque la información en internet'], c: 1, e: 'Las propuestas a colegios las arma coordinación.' },
+        { q: 'Una familia pregunta cuánto cuesta el curso. ¿De dónde sale la respuesta?', o: ['De lo que recuerde', 'Del material oficial vigente o de coordinación', 'De lo que cobra la competencia', 'La inventas según lo que la familia pueda pagar'], c: 1, e: 'Nunca damos un precio de memoria ni inventado.' }
       ]
     },
     {
@@ -241,10 +241,10 @@ var NUContent = (function () {
         { t: 'Una conversación termina con fecha', html: '<p>Siempre hay un siguiente paso concreto: un horario, la ficha, una llamada de 10 minutos o el día del seguimiento. Si el padre no decide, agenda el seguimiento en ese momento.</p>' }
       ],
       quiz: [
-        { q: '¿Qué va antes de presentar el curso?', o: ['Cerrar', 'Descubrir qué espera la familia', 'Enviar el precio', 'El seguimiento'], c: 1 },
-        { q: 'La familia no respondió. ¿Cuándo es el primer seguimiento?', o: ['A la hora', 'A las 48 horas', 'Al mes', 'Todos los días'], c: 1 },
-        { q: '¿Cuántos mensajes de seguimiento se envían como máximo?', o: ['Uno a las 48 h y uno último a los 5 días', 'Hasta que responda', 'Ninguno', 'Diez'], c: 0 },
-        { q: '¿Cómo termina siempre una conversación?', o: ['Con el precio', 'Con un siguiente paso concreto y una fecha', 'Con un descuento', 'Con un audio largo'], c: 1 }
+        { q: '¿Qué va antes de presentar el curso?', o: ['Cerrar', 'Descubrir qué espera la familia', 'Enviar el precio', 'El seguimiento'], c: 1, e: 'Primero descubres qué espera la familia; así presentas el curso que de verdad le sirve.' },
+        { q: 'La familia no respondió. ¿Cuándo es el primer seguimiento?', o: ['A la hora', 'A las 48 horas', 'Al mes', 'Todos los días'], c: 1, e: 'El primer seguimiento es a las 48 horas: da tiempo sin que la conversación se enfríe.' },
+        { q: '¿Cuántos mensajes de seguimiento se envían como máximo?', o: ['Uno a las 48 h y uno último a los 5 días', 'Hasta que responda', 'Ninguno', 'Diez'], c: 0, e: 'Máximo dos: uno a las 48 h y otro a los 5 días. Insistir más es presionar.' },
+        { q: '¿Cómo termina siempre una conversación?', o: ['Con el precio', 'Con un siguiente paso concreto y una fecha', 'Con un descuento', 'Con un audio largo'], c: 1, e: 'Cada conversación termina con un siguiente paso y una fecha concretos.' }
       ]
     },
     {
@@ -257,10 +257,10 @@ var NUContent = (function () {
         { t: 'Matiz honesto', html: '<p>Roblox Studio requiere una cuenta de Roblox, y esa misma cuenta abre la app de juego. Por eso recomendamos activar los controles parentales. <b>Decirlo nos da credibilidad.</b> Y nunca opines sobre si las demandas contra Roblox son justas: reconoce que son reales y lleva la conversación a lo que la familia controla.</p>' }
       ],
       quiz: [
-        { q: '¿Qué significa la A de VACI?', o: ['Agradecer', 'Aclarar', 'Apurar', 'Anotar'], c: 1 },
-        { q: '«Leí que demandaron a Roblox». ¿Mejor respuesta?', o: ['«Eso es exageración de los medios»', '«Sí, es real; después Roblox reforzó controles. En el curso no usamos el chat y le ayudamos con los controles»', '«No sé nada de eso»', '«Las demandas son injustas»'], c: 1 },
-        { q: '«Es caro, en YouTube hay tutoriales». ¿Qué argumento usas?', o: ['Ofreces descuento', 'Un video no responde cuando se traba; aquí hay tutor en vivo y un proyecto propio', 'Dices que YouTube es peligroso', 'Bajas el precio'], c: 1 },
-        { q: '¿Qué es la I de VACI?', o: ['Insistir hasta cerrar', 'Invitar a un paso pequeño', 'Inventar una promoción', 'Informar el precio'], c: 1 }
+        { q: '¿Qué significa la A de VACI?', o: ['Agradecer', 'Aclarar', 'Apurar', 'Anotar'], c: 1, e: 'VACI: Validar, Aclarar, Conectar e Invitar. La A es aclarar la duda real.' },
+        { q: '«Leí que demandaron a Roblox». ¿Mejor respuesta?', o: ['«Eso es exageración de los medios»', '«Sí, es real; después Roblox reforzó controles. En el curso no usamos el chat y le ayudamos con los controles»', '«No sé nada de eso»', '«Las demandas son injustas»'], c: 1, e: 'Se reconoce lo cierto y se explica cómo cuidamos al niño, sin negar ni exagerar.' },
+        { q: '«Es caro, en YouTube hay tutoriales». ¿Qué argumento usas?', o: ['Ofreces descuento', 'Un video no responde cuando se traba; aquí hay tutor en vivo y un proyecto propio', 'Dices que YouTube es peligroso', 'Bajas el precio'], c: 1, e: 'El valor real es el tutor en vivo que destraba y un proyecto propio terminado.' },
+        { q: '¿Qué es la I de VACI?', o: ['Insistir hasta cerrar', 'Invitar a un paso pequeño', 'Inventar una promoción', 'Informar el precio'], c: 1, e: 'Invitar a un paso pequeño, por ejemplo una clase de prueba, sin presionar.' }
       ]
     },
     {
@@ -272,10 +272,10 @@ var NUContent = (function () {
         { t: 'Un mal resultado cuesta más que una venta perdida', html: '<p>No inscribas a un niño que no podrá seguir el ritmo (por ejemplo, si aún no lee con fluidez). Confirma con coordinación dónde le irá bien.</p>' }
       ],
       quiz: [
-        { q: '¿Cuál de estas frases está permitida?', o: ['«Es 100 % seguro»', '«Va a ganar dinero con su juego»', '«Da sus primeros pasos reales en programación»', '«Queda el último cupo» (sin ser cierto)'], c: 2 },
-        { q: 'Una madre pregunta si el acompañamiento psicosocial es terapia. ¿Respuesta?', o: ['«Sí, es terapia incluida»', '«Los tutores están formados en acompañamiento psicosocial para cuidar un ambiente respetuoso; no es atención clínica»', '«Le hacemos un diagnóstico»', '«No sé»'], c: 1 },
-        { q: 'Un padre pregunta si las clases quedan grabadas y no está escrito para ese curso. ¿Qué dices?', o: ['«Sí, todas»', '«No, nunca»', '«Lo confirmo con coordinación y le escribo hoy»', 'Cambias de tema'], c: 2 },
-        { q: 'El niño tiene 6 años y aún no lee. ¿Qué haces?', o: ['Lo inscribes igual', 'Explicas el requisito y confirmas con coordinación la mejor opción', 'Le dices que mienta la edad', 'Ofreces descuento'], c: 1 }
+        { q: '¿Cuál de estas frases está permitida?', o: ['«Es 100 % seguro»', '«Va a ganar dinero con su juego»', '«Da sus primeros pasos reales en programación»', '«Queda el último cupo» (sin ser cierto)'], c: 2, e: 'Es verdadera y medible; las promesas de ingresos o de ser «profesional» no lo son.' },
+        { q: 'Una madre pregunta si el acompañamiento psicosocial es terapia. ¿Respuesta?', o: ['«Sí, es terapia incluida»', '«Los tutores están formados en acompañamiento psicosocial para cuidar un ambiente respetuoso; no es atención clínica»', '«Le hacemos un diagnóstico»', '«No sé»'], c: 1, e: 'El acompañamiento psicosocial es pedagógico, no atención clínica.' },
+        { q: 'Un padre pregunta si las clases quedan grabadas y no está escrito para ese curso. ¿Qué dices?', o: ['«Sí, todas»', '«No, nunca»', '«Lo confirmo con coordinación y le escribo hoy»', 'Cambias de tema'], c: 2, e: 'Lo que no está escrito se confirma con coordinación antes de responder.' },
+        { q: 'El niño tiene 6 años y aún no lee. ¿Qué haces?', o: ['Lo inscribes igual', 'Explicas el requisito y confirmas con coordinación la mejor opción', 'Le dices que mienta la edad', 'Ofreces descuento'], c: 1, e: 'El curso requiere leer con fluidez: se explica el requisito y coordinación propone la mejor opción.' }
       ]
     },
     {
@@ -288,9 +288,9 @@ var NUContent = (function () {
         { t: 'Checklist de seguridad para las familias', html: '<p>Envíalo a todo padre que muestre preocupación, <b>compre o no</b>:</p><ul class="check"><li>Cuenta del niño con su fecha de nacimiento real.</li><li>Cuenta de padre vinculada desde Controles parentales.</li><li>Revisar o desactivar el chat según la edad.</li><li>Límite de tiempo diario y límite de gasto (o cero).</li><li>Revisar la lista de amigos.</li><li>Tres reglas en casa: no compartir datos, no aceptar regalos ni Robux de extraños, avisar a un adulto.</li><li>Enseñar a bloquear y reportar.</li><li>Computador en un espacio común.</li></ul><p>Para el curso no se necesita el chat de Roblox ni gastar dinero en la plataforma.</p>' }
       ],
       quiz: [
-        { q: 'En plena venta, un padre cuenta que un adulto pidió fotos a su hijo en Roblox. ¿Qué haces?', o: ['Le dices que con el curso eso se soluciona y cierras', 'Dejas la venta, escuchas, recomiendas guardar evidencias, bloquear, reportar y acudir a las autoridades, y avisas a coordinación hoy', 'Le pides las fotos', 'Le dices que no es tu tema'], c: 1 },
-        { q: '¿A quién se envía el checklist de seguridad?', o: ['Solo a quien compra', 'A todo padre que muestre preocupación, compre o no', 'A nadie', 'Solo a colegios'], c: 1 },
-        { q: '¿Puedes reenviar el número de una familia a un conocido que vende otro curso?', o: ['Sí, si es amigo', 'No: los datos son solo para la venta de Nuvika', 'Sí, con permiso verbal', 'Solo los fines de semana'], c: 1 }
+        { q: 'En plena venta, un padre cuenta que un adulto pidió fotos a su hijo en Roblox. ¿Qué haces?', o: ['Le dices que con el curso eso se soluciona y cierras', 'Dejas la venta, escuchas, recomiendas guardar evidencias, bloquear, reportar y acudir a las autoridades, y avisas a coordinación hoy', 'Le pides las fotos', 'Le dices que no es tu tema'], c: 1, e: 'Ante un riesgo para un niño la venta se detiene: primero su seguridad.' },
+        { q: '¿A quién se envía el checklist de seguridad?', o: ['Solo a quien compra', 'A todo padre que muestre preocupación, compre o no', 'A nadie', 'Solo a colegios'], c: 1, e: 'El checklist es un servicio para cualquier familia preocupada, compre o no.' },
+        { q: '¿Puedes reenviar el número de una familia a un conocido que vende otro curso?', o: ['Sí, si es amigo', 'No: los datos son solo para la venta de Nuvika', 'Sí, con permiso verbal', 'Solo los fines de semana'], c: 1, e: 'Los datos de las familias solo se usan para la venta de Nuvika.' }
       ]
     }
   ];
@@ -398,7 +398,7 @@ var NUContent = (function () {
         b: { de: 'Andrés', texto: 'Sí, juega casi todos los días. Justamente por eso me preocupa, con tanto desconocido en el chat.', opciones: [
           { t: '«Entiendo. El riesgo del que se habla está en el chat del juego. En el curso Tomás no está en servidores públicos: está en Roblox Studio, la herramienta para fabricar juegos, en clase en vivo con su tutor, y su proyecto queda privado.»', p: 10, c: ['aclarar'], fb: 'Aclaras jugar vs. crear con precisión.', ir: 'c' },
           { t: '«Con el curso ya no va a usar el chat nunca más.»', p: 2, c: ['verdad'], fb: 'Promesa que no puedes cumplir.', ir: 'c' },
-          { t: '«El curso cuesta USD 180, ¿le reservo?»', p: 1, c: ['aclarar'], fb: 'Saltas a cerrar sin resolver su preocupación.', ir: 'c' }
+          { t: '«Perfecto, ¿le reservo el cupo?»', p: 1, c: ['aclarar'], fb: 'Saltas a cerrar sin resolver su preocupación.', ir: 'c' }
         ] },
         c: { de: 'Andrés', texto: 'Ok… pero igual necesita la cuenta de Roblox, ¿no?', opciones: [
           { t: '«Sí, Studio requiere una cuenta y esa misma cuenta abre el juego. Por eso le envío una guía corta para activar los controles parentales: chat, tiempo y gasto. ¿Se la paso?»', p: 10, c: ['verdad', 'conectar'], fb: 'El matiz honesto te da credibilidad y conectas con un beneficio.', ir: 'd' },
@@ -429,7 +429,7 @@ var NUContent = (function () {
           { t: '«Los tutoriales de YouTube son malísimos.»', p: 2, c: ['validar'], fb: 'Descalificas sin aportar valor.', ir: 'b' }
         ] },
         b: { de: 'Carolina', texto: 'Sí, empezó uno pero lo dejó a la mitad porque algo no le funcionaba.', opciones: [
-          { t: '«Es justo lo que pasa: un video no responde cuando se traba, y ahí abandonan. Aquí tiene 9 horas en vivo con un tutor, una ruta y termina con un juego propio que presenta en la clase 6. Son unos USD 30 por clase de 90 minutos.»', p: 10, c: ['aclarar', 'conectar'], fb: 'Conectas su experiencia con el valor real.', ir: 'c' },
+          { t: '«Es justo lo que pasa: un video no responde cuando se traba, y ahí abandonan. Aquí tiene 9 horas en vivo con un tutor, una ruta y termina con un juego propio que presenta en la clase 6.»', p: 10, c: ['aclarar', 'conectar'], fb: 'Conectas su experiencia con el valor real.', ir: 'c' },
           { t: '«Con nosotros va a ser programadora profesional.»', p: 0, c: ['verdad'], fb: 'Promesa exagerada.', ir: 'c' },
           { t: '«Bueno, es su decisión.»', p: 2, c: ['conectar'], fb: 'Abandonas la conversación.', ir: 'c' }
         ] },
@@ -575,7 +575,15 @@ var NUContent = (function () {
   };
   modulos.forEach(function (m) { m.videos = VIDEOS[m.id] || []; });
 
-  return { modulos: modulos, modulo: modulo, sims: sims, competencias: COMPETENCIAS, entregas: entregas };
+  // Retroalimentación de exámenes: qué módulo repasar según el tema de la pregunta fallada.
+  // Los exámenes técnicos del curso remiten al módulo del curso de cada persona.
+  var REPASO = {
+    sjt_tutor: { 'Protección': 't4', 'Grupo': 't3', 'Método': 't2', 'Profesionalismo': 't5', 'Docencia en línea': 't7', 'Comunicación': 't7', 'Orden': 't7', 'Respeto': 't7' },
+    sjt_ventas: { 'Verdad': 'v5', 'Riesgo': 'v6', 'Datos': 'v6', 'Conversación': 'v3', 'Producto': 'v2', 'Colegios': 'v2', 'Registro': 'v1', 'Objeciones': 'v4', 'Equipo': 'v1', 'Profesionalismo': 'v1' },
+    producto: { '*': 'v2' }
+  };
+
+  return { modulos: modulos, modulo: modulo, sims: sims, competencias: COMPETENCIAS, entregas: entregas, repaso: REPASO };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = NUContent;
