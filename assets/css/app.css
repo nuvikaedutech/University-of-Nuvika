@@ -126,7 +126,7 @@ footer.foot { padding: 34px 0 50px; color: var(--ink-3); font-size: 13px; border
 .mod { text-align: left; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 6px; font: inherit; color: inherit; transition: transform .1s, box-shadow .2s; }
 .mod:hover { transform: translateY(-2px); box-shadow: var(--sh); }
 .mod .ic { font-size: 26px; }
-.mod .foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; }
+.mod .foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; flex-wrap: wrap; gap: 6px; }
 .reader { max-width: 820px; margin: 0 auto; }
 .reader .sec { margin: 20px 0; }
 .reader .sec h3 { font-size: 18px; }
@@ -573,3 +573,29 @@ ul.hist li::before { content: ''; position: absolute; left: -6px; top: 10px; wid
 .foot-red { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); background: #eef0fa; transition: background .15s, color .15s; }
 .foot-red:hover { background: var(--ink); color: #fff; }
 .foot-red svg { width: 16px; height: 16px; }
+
+/* ---------- 2.8 · videos obligatorios con pausas ---------- */
+.video-card.hecho { border-color: #bbf7d0; }
+.vp-box { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #0d0e3a; }
+.vp-box > .yt, .vp-box > iframe, .vp-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
+.vp-q { position: absolute; inset: 0; background: rgba(13,14,58,.94); color: #fff; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: auto; z-index: 2; }
+.vp-qin { width: 100%; max-width: 620px; }
+.vp-q .eyebrow { color: #fcd34d; }
+.vp-q .stem { font-weight: 700; font-size: 1.05rem; margin: 6px 0 10px; }
+.vp-q .opt { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.2); }
+.vp-q .opt:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+.vp-q .opt.right { background: #16a34a; border-color: #16a34a; }
+.vp-q .opt.wrong { background: #dc2626; border-color: #dc2626; }
+.vp-exp { margin-top: 10px; padding: 10px 12px; border-radius: 12px; }
+.vp-exp.ok { background: rgba(22,163,74,.22); }
+.vp-exp.bad { background: rgba(220,38,38,.25); }
+.vp-bar { position: relative; height: 8px; border-radius: 99px; background: #e5e7eb; margin: 12px 0 8px; }
+.vp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--brand, #6d28d9), #ef4444); transition: width .3s; }
+.vp-mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 3px solid #f59e0b; }
+.vp-mark.ok { border-color: #16a34a; background: #16a34a; }
+.video-card.hecho .vp-fill { width: 100% !important; }
+.quiz-card.locked > :not(.quiz-lock) { opacity: .35; pointer-events: none; filter: grayscale(1); }
+.quiz-lock { margin-bottom: 12px; padding: 12px 14px; border-radius: 12px; background: #fff7ed; color: #9a3412; font-weight: 600; border: 1px solid #fed7aa; }
+@media (max-width: 640px) { .vp-q { align-items: flex-start; padding: 10px; } .vp-q .stem { font-size: .95rem; } .vp-q .opt { padding: 6px 8px; font-size: .85rem; } }
+.vp-box.preg { aspect-ratio: auto; min-height: max(340px, 56vw); }
+@media (min-width: 641px) { .vp-box.preg { min-height: 0; aspect-ratio: 16 / 9; } }

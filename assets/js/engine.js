@@ -116,7 +116,7 @@ var NUEngine = (function () {
 
     function modulosVista(p) {
       var req = C.modulosRequeridos(K, p);
-      return req.map(function (id) { var m = K.modulo(id); var s = p.estado.modulos[id] || {}; return { id: id, titulo: m.titulo, icono: m.icono, minutos: m.minutos, resumen: m.resumen, critico: !!m.critico, puntaje: s.puntaje != null ? s.puntaje : null, aprobado: !!s.aprobado, intentos: s.intentos || 0 }; });
+      return req.map(function (id) { var m = K.modulo(id); var s = p.estado.modulos[id] || {}; var vids = m.videos || [], vistos = s.videos || {}; return { id: id, titulo: m.titulo, icono: m.icono, minutos: m.minutos, resumen: m.resumen, critico: !!m.critico, puntaje: s.puntaje != null ? s.puntaje : null, aprobado: !!s.aprobado, intentos: s.intentos || 0, videos: vids.length, videosVistos: vids.filter(function (v) { return vistos[v.id]; }).map(function (v) { return v.id; }) }; });
     }
 
     function emitirSiCorresponde(p) {
@@ -167,8 +167,10 @@ var NUEngine = (function () {
       var et = C.ruta(p.ruta).etapas[0];
       if (p.estado.etapas[et.id].estado === 'aprobada') return { ok: true, ya: true, vista: vista(p) };
       var m = K.modulo(q.modulo);
-      var r = C.calificarModulo(m, q.respuestas || {});
       var s = p.estado.modulos[q.modulo] || (p.estado.modulos[q.modulo] = { intentos: 0 });
+      var faltan = s.aprobado ? [] : (m.videos || []).filter(function (v) { return !(s.videos && s.videos[v.id]); });
+      if (faltan.length) throw E('Primero mira ' + (faltan.length === 1 ? 'el video' : 'los ' + faltan.length + ' videos') + ' del módulo y responde sus preguntas.');
+      var r = C.calificarModulo(m, q.respuestas || {});
       s.intentos++; s.puntaje = Math.max(s.puntaje || 0, r.puntaje); s.aprobado = s.aprobado || r.puntaje >= et.minimo;
       // ¿Se completó la formación?
       var todos = req.every(function (id) { return p.estado.modulos[id] && p.estado.modulos[id].aprobado; });
@@ -179,6 +181,26 @@ var NUEngine = (function () {
       S.guardarPersona(p);
       S.bitacora({ tipo: 'modulo', persona: p.id, detalle: q.modulo + ' · ' + r.puntaje });
       return { ok: true, puntaje: r.puntaje, aprobado: r.puntaje >= et.minimo, minimo: et.minimo, completo: todos, vista: vista(p) };
+    };
+
+    /** Video obligatorio terminado: el servidor revisa las respuestas de cada pausa y lo registra. */
+    A.videoVisto = function (q) {
+      var p = candidato(q.token);
+      if (C.modulosRequeridos(K, p).indexOf(q.modulo) < 0) throw E('Este módulo no es de tu ruta.');
+      var m = K.modulo(q.modulo);
+      var v = (m.videos || []).filter(function (x) { return x.id === q.video; })[0];
+      if (!v) throw E('Ese video no es de este módulo.');
+      var resp = q.respuestas || [];
+      var ok = v.pausas.every(function (pz, i) { return Number(resp[i]) === pz.c; });
+      if (!ok) throw E('Responde correctamente todas las preguntas del video.');
+      var s = p.estado.modulos[q.modulo] || (p.estado.modulos[q.modulo] = { intentos: 0 });
+      s.videos = s.videos || {};
+      if (!s.videos[v.id]) {
+        s.videos[v.id] = now();
+        S.guardarPersona(p);
+        S.bitacora({ tipo: 'video', persona: p.id, detalle: q.modulo + ' · ' + v.id });
+      }
+      return { ok: true, vista: vista(p) };
     };
 
     A.iniciarExamen = function (q) {
@@ -195,7 +217,9 @@ var NUEngine = (function () {
       if (!ok.ok) throw E(ok.motivo, 'bloqueado');
       var banco = bancoDe(p, et);
       var semilla = p.id + ':' + et.id + ':' + now() + ':' + Math.random();
-      var arm = C.armarIntento(banco, et.preguntas, semilla);
+      var vistas = [];
+      S.intentosDe(p.id).forEach(function (i) { if (i.etapa === et.id) (i.preguntas || []).forEach(function (x) { vistas.push(x.id); }); });
+      var arm = C.armarIntento(banco, et.preguntas, semilla, vistas);
       var it = { id: 'I' + C.token(10), personaId: p.id, etapa: et.id, preguntas: arm.preguntas, clave: arm.clave, inicio: now(), limite: now() + et.minutos * 60000, enviado: false };
       S.guardarIntento(it);
       S.bitacora({ tipo: 'examen_inicio', persona: p.id, detalle: et.id + ' · ' + it.id });
