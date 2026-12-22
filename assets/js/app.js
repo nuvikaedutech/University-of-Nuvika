@@ -454,9 +454,12 @@
         S.vista = r.vista;
         $$('#quiz .q').forEach(function (qe, i) {
           var q = m.quiz[i]; var el = resp[i];
-          $$('.opt', qe).forEach(function (b, k) { b.disabled = true; if (k === el) b.classList.add(k === q.c ? 'right' : 'wrong'); });
-          if (el !== q.c && q.e) { var ex = $('.exp', qe); ex.textContent = 'Pista: ' + q.e; ex.classList.remove('hidden'); }
-          if (el !== q.c && !q.e) { var ex2 = $('.exp', qe); ex2.textContent = 'Vuelve a leer la sección relacionada.'; ex2.classList.remove('hidden'); }
+          // Retroalimentación formativa: siempre se explica el porqué. Si aún no apruebas,
+          // las que fallaste muestran una pista (no la respuesta) para que vuelvas a pensarlas.
+          var ver = r.aprobado || r.ya;
+          $$('.opt', qe).forEach(function (b, k) { b.disabled = true; if (k === el) b.classList.add(k === q.c ? 'right' : 'wrong'); else if (ver && k === q.c) b.classList.add('right'); });
+          var ex = $('.exp', qe); ex.className = 'exp small fb ' + (el === q.c ? 'ok' : 'bad');
+          ex.innerHTML = el === q.c ? '<b>✓ Bien.</b> ' + esc(q.e || '') : ver ? '<b>✗ La respuesta correcta es ' + LETRAS[q.c] + '.</b> ' + esc(q.e || '') : '<b>✗ Aún no.</b> Pista: ' + esc(q.e || 'vuelve a leer la sección relacionada.');
         });
         if (r.ya) { toast('Tu formación ya estaba aprobada.'); }
         else if (r.aprobado) toast('¡Aprobado con ' + r.puntaje + '!' + (r.completo ? ' Completaste la formación.' : ''));
@@ -473,7 +476,7 @@
     var e = S.vista.etapas.filter(function (x) { return x.id === id; })[0]; if (!e) return go('#');
     var ok = e.situacion === 'disponible';
     app.innerHTML = topbar() + '<div class="wrap"><div class="exam">' + volver() + '<div class="card"><div class="eyebrow">Examen de certificación</div><h2>' + esc(e.nombre) + '</h2><p class="muted">' + esc(e.desc) + '</p><div class="grid g3 mt"><div class="kpi"><b>' + e.preguntas + '</b><span>preguntas al azar</span></div><div class="kpi"><b>' + e.minutos + ' min</b><span>tiempo límite</span></div><div class="kpi"><b>' + e.minimo + '/100</b><span>para aprobar</span></div></div>' +
-      '<div class="notice warn mt"><b>Antes de empezar</b><ul class="small" style="margin:6px 0 0;padding-left:18px"><li>El cronómetro corre en el servidor: si cierras o recargas, retomas el mismo intento con el tiempo que quede.</li><li>Las preguntas con punto rojo son de <b>línea roja</b>: si fallas una, la etapa no se aprueba aunque tengas buen puntaje.</li><li>Salir de esta pestaña queda registrado y lo ve tu entrenador.</li><li>Al terminar verás tu puntaje y los temas a repasar (no las respuestas).</li><li>Intentos usados: ' + e.intentos + ' de ' + S.vista.config.INTENTOS_MAX + '.</li></ul></div>' +
+      '<div class="notice warn mt"><b>Antes de empezar</b><ul class="small" style="margin:6px 0 0;padding-left:18px"><li>El cronómetro corre en el servidor: si cierras o recargas, retomas el mismo intento con el tiempo que quede.</li><li>Las preguntas con punto rojo son de <b>línea roja</b>: si fallas una, la etapa no se aprueba aunque tengas buen puntaje.</li><li>Salir de esta pestaña queda registrado y lo ve tu entrenador.</li><li>Al terminar verás tu puntaje por tema, las preguntas que fallaste con una explicación y tu plan de repaso (sin las respuestas correctas).</li><li>Intentos usados: ' + e.intentos + ' de ' + S.vista.config.INTENTOS_MAX + '.</li></ul></div>' +
       (ok ? '<label class="f" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="acepto"> Respondo solo, sin ayuda de otra persona ni de herramientas externas.</label><div class="row-sb mt"><span></span><button class="btn primary" id="go" disabled>Comenzar examen</button></div>' : '<div class="notice bad mt">' + esc((SIT[e.situacion] || [0, e.situacion])[1]) + (e.disponibleEn ? ' · disponible ' + fecha(e.disponibleEn, true) : '') + '</div>') +
       '</div></div></div>' + footer();
     if (!ok) return;
@@ -535,6 +538,19 @@
     $('#pb').style.width = Math.round(n * 100 / it.preguntas.length) + '%'; $('#cnt').textContent = n + '/' + it.preguntas.length;
   }
 
+  /** Retroalimentación formativa del examen: plan de repaso y cada pregunta fallada con su porqué. */
+  function retroExamen(r) {
+    var rep = r.repaso || [], mods = r.modulosRepaso || [];
+    if (!rep.length) return '<div class="card mt"><h2 class="mb0">🎯 Respondiste todo bien</h2><p class="muted mb0">No hay preguntas para repasar en este intento.</p></div>';
+    var plan = mods.length ? '<h3 class="mt0">Tu plan de repaso</h3><p class="small muted">Vuelve a leer estos módulos, en este orden. Están siempre disponibles en tu formación.</p><div class="repaso-mods">' + mods.map(function (m) { return '<button class="btn ghost sm" data-act="go" data-h="#modulo/' + m.id + '">' + m.icono + ' ' + esc(m.titulo) + ' <span class="chip warn">' + m.fallas + '</span></button>'; }).join('') + '</div>' : '';
+    var lista = rep.map(function (x, i) {
+      var mm = x.modulo && K.modulo(x.modulo);
+      return '<div class="retro' + (x.critica ? ' crit' : '') + '"><div class="row-sb"><span class="chip grey">' + esc(x.s) + '</span>' + (x.critica ? '<span class="chip bad">Línea roja</span>' : '') + (x.blanco ? '<span class="chip warn">Sin responder</span>' : '') + '</div><div class="stem mt">' + (i + 1) + '. ' + rich(x.q) + '</div>' + (x.code ? '<pre class="code">' + esc(x.code) + '</pre>' : '') +
+        (x.e ? '<div class="small why"><b>Por qué importa:</b> ' + esc(x.e) + '</div>' : '') + (mm ? '<div class="small muted">Repasa: <a href="#modulo/' + mm.id + '">' + esc(mm.titulo) + '</a></div>' : '') + '</div>';
+    }).join('');
+    return '<div class="card mt retro-card"><div class="eyebrow">Retroalimentación</div><h2>Lo que vale la pena repasar</h2><p class="muted">Estas son las preguntas que no acertaste. No te mostramos la respuesta: piénsalas de nuevo con el módulo a mano. El próximo intento tendrá preguntas distintas sobre los mismos temas.</p>' + plan + '<h3 class="mt2">Preguntas a repensar (' + rep.length + ')</h3>' + lista + '</div>';
+  }
+
   function enviarExamen(auto) {
     var ex = S.examen; if (!ex || ex.enviando) return; ex.enviando = true;
     detenerTimer(); document.removeEventListener('copy', bloquear); document.removeEventListener('contextmenu', bloquear);
@@ -544,7 +560,7 @@
       S.examen = null; S.vista = r.vista;
       var secs = Object.keys(r.porSeccion).map(function (s) { var x = r.porSeccion[s]; var p = Math.round(x.ok * 100 / x.n); return '<div class="r"><span>' + esc(s) + '</span><div class="bar"><i style="width:' + p + '%"></i></div><b>' + p + '%</b></div>'; }).join('');
       var motivo = r.aprobada ? '' : r.criticasFalladas ? 'Fallaste ' + r.criticasFalladas + ' pregunta(s) de línea roja.' : r.banderas.indexOf('fuera_de_tiempo') >= 0 ? 'El envío llegó fuera de tiempo.' : 'Necesitabas ' + r.minimo + '.';
-      app.innerHTML = topbar() + '<div class="wrap"><div class="exam"><div class="card result ' + (r.aprobada ? '' : 'fail') + ' mt2"><div class="eyebrow">' + (r.aprobada ? 'Etapa aprobada' : 'Etapa no aprobada') + '</div><div class="score">' + r.puntaje + '</div><p class="muted">' + r.correctas + ' de ' + r.total + ' correctas. ' + esc(motivo) + '</p>' + (r.banderas.length ? '<p class="flag">Registro de integridad: ' + esc(r.banderas.join(' · ')) + '</p>' : '') + '<div class="secbars">' + secs + '</div>' + (!r.aprobada && r.debiles.length ? '<div class="notice warn mt">Repasa: <b>' + esc(r.debiles.join(', ')) + '</b>. Podrás volver a intentarlo después del tiempo de espera.</div>' : '') + '<div class="mt2"><button class="btn primary" data-act="go" data-h="#">Volver a mi ruta</button></div></div></div></div>' + footer();
+      app.innerHTML = topbar() + '<div class="wrap"><div class="exam"><div class="card result ' + (r.aprobada ? '' : 'fail') + ' mt2"><div class="eyebrow">' + (r.aprobada ? 'Etapa aprobada' : 'Etapa no aprobada') + '</div><div class="score">' + r.puntaje + '</div><p class="muted">' + r.correctas + ' de ' + r.total + ' correctas. ' + esc(motivo) + '</p>' + (r.banderas.length ? '<p class="flag">Registro de integridad: ' + esc(r.banderas.join(' · ')) + '</p>' : '') + '<div class="secbars">' + secs + '</div>' + (!r.aprobada && r.debiles.length ? '<div class="notice warn mt">Temas más débiles: <b>' + esc(r.debiles.join(', ')) + '</b>. Podrás volver a intentarlo después del tiempo de espera, con preguntas distintas.</div>' : '') + '<div class="mt2"><button class="btn primary" data-act="go" data-h="#">Volver a mi ruta</button></div></div>' + retroExamen(r) + '</div></div>' + footer();
       history.replaceState(null, '', '#resultado');
       if (r.aprobada && window.NUFx) NUFx.confeti();
     }).catch(function (e) { fail(e); refrescar().then(function () { go('#'); }); });
