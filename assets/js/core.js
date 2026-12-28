@@ -52,7 +52,7 @@ var NUCore = (function () {
       promesa: 'Certifica que la persona sabe enseñar a niños de 8 a 15 años, domina su curso y protege a cada estudiante.',
       etapas: [
         { id: 'formacion', tipo: 'modulos',   nombre: 'Formación esencial',         peso: 10, minimo: 80,
-          desc: 'Seis módulos cortos: ADN pedagógico, clase en 4 fases, manejo de grupo, bienestar y protección, herramientas y tu curso.' },
+          desc: 'Siete módulos cortos: ADN pedagógico, clase en 4 fases, manejo de grupo, bienestar y protección, herramientas, docencia en línea y tu curso.' },
         { id: 'criterio',  tipo: 'examen',    nombre: 'Juicio situacional',         peso: 10, minimo: 75, preguntas: 15, minutos: 25, banco: 'sjt_tutor',
           desc: 'Situaciones reales de clase. Eliges la mejor decisión. Las preguntas marcadas como línea roja (protección infantil) no admiten error.' },
         { id: 'tecnico',   tipo: 'examen',    nombre: 'Examen técnico del curso',   peso: 15, minimo: 80, preguntas: 20, minutos: 30, banco: 'curso',

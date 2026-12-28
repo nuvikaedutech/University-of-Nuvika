@@ -4,6 +4,13 @@
 window.NU_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbzVZN-jweTLlxe883jT6Pt5JzbHRCxo4NYVe-ijBDtaJOueugV-y-P2-L7i7rMKJyQHJA/exec',
   SOPORTE: 'https://t.me/nuvika_support',
+  // Aviso de pausa: se muestra arriba en todas las pantallas hasta la fecha «hasta».
+  // Para quitarlo antes, borra este bloque o pon PAUSA: null.
+  PAUSA: {
+    hasta: '2027-01-02T00:00:00-05:00',
+    titulo: 'Pausa de fin de año',
+    mensaje: 'El proceso de formación y certificación está en pausa por las fiestas y se retoma el viernes 2 de enero. Tus avances están guardados: no pierdes nada. ¡Felices fiestas!'
+  },
   // Redes oficiales que se invita a seguir (tipo: instagram | tiktok | facebook | linkedin | youtube | web)
   REDES: [
     { tipo: 'instagram', nombre: 'Instagram', usuario: '@nuvikaedutech', url: 'https://www.instagram.com/nuvikaedutech/' },

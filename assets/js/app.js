@@ -10,6 +10,14 @@
   var CFG = window.NU_CONFIG || {};
   var qs = new URLSearchParams(location.search);
   var app = document.getElementById('app');
+  // Aviso de pausa (config PAUSA): vive fuera de #app para verse en todas las pantallas.
+  (function () {
+    var pz = window.NU_CONFIG && window.NU_CONFIG.PAUSA;
+    if (!pz || !pz.hasta || Date.now() >= Date.parse(pz.hasta)) return;
+    var d = document.createElement('div'); d.className = 'pausa-banner no-print'; d.setAttribute('role', 'status');
+    d.innerHTML = '<span class="pz-ic" aria-hidden="true">🎄</span><span><b>' + String(pz.titulo || 'Pausa').replace(/[<>&]/g, '') + '.</b> ' + String(pz.mensaje || '').replace(/[<>&]/g, '') + '</span>';
+    app.parentNode.insertBefore(d, app);
+  })();
   var S = { token: '', vista: null, staff: null, examen: null, timer: null };
 
   // ------------------------------------------------------------ utilidades

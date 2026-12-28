@@ -609,3 +609,8 @@ ul.hist li::before { content: ''; position: absolute; left: -6px; top: 10px; wid
 .retro { border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
 .retro.crit { border-color: #fecaca; background: #fffafa; }
 .retro .why { margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; }
+/* ---------- aviso de pausa ---------- */
+.pausa-banner { display: flex; gap: 10px; align-items: center; justify-content: center; background: linear-gradient(90deg, #6d28d9, #db2777); color: #fff; font-size: 14px; line-height: 1.4; padding: 10px 16px; text-align: left; }
+.pausa-banner b { color: #fde68a; }
+.pausa-banner .pz-ic { font-size: 20px; }
+@media print { .pausa-banner { display: none !important; } }
