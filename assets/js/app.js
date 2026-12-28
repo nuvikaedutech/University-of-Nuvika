@@ -368,12 +368,25 @@
       var vd = vids[Number(card.getAttribute('data-vi'))]; if (!vd) return;
       var hecho = vistos.indexOf(vd.id) >= 0;
       var box = $('.vp-box', card), qbox = $('.vp-q', card), fill = $('.vp-fill', card), msg = $('.vp-msg', card);
-      var ini = vd.inicio || 0, fin = vd.fin || 0, max = ini, resp = [], hechas = {}, player = null, timer = null, preguntando = false, enviando = false, ultimo = 0, sonando = false;
+      var ini = vd.inicio || 0, fin = vd.fin || 0, max = ini, resp = [], hechas = {}, player = null, timer = null, preguntando = false, enviando = false, ultimo = 0, sonando = false, sinVideo = false;
+      // Si YouTube ya no tiene el video (borrado, privado o sin permiso de inserción), la persona
+      // no queda bloqueada: responde las preguntas de las pausas con la guía del módulo.
+      function siguienteSinVideo() {
+        for (var k = 0; k < vd.pausas.length; k++) if (!hechas[k]) return preguntar(k);
+        terminar();
+      }
+      function modoSinVideo() {
+        if (sinVideo || hecho) return; sinVideo = true; clearInterval(timer); try { player.destroy(); } catch (e) { }
+        Array.prototype.slice.call(box.children).forEach(function (el) { if (!el.classList.contains('vp-q')) el.remove(); });
+        box.classList.add('sin-video');
+        msg.innerHTML = '<b>Este video ya no está disponible en YouTube.</b> No te preocupes: responde las ' + vd.pausas.length + ' preguntas con lo que aprendiste en el módulo y podrás seguir.';
+        siguienteSinVideo();
+      }
       function dur() { return Math.max(1, fin - ini); }
       function tPausa(k) { return ini + vd.pausas[k].en * dur(); }
       function marcar() { $$('.vp-mark', card).forEach(function (b) { b.classList.toggle('ok', !!hechas[b.getAttribute('data-k')]); }); }
       function preguntar(k) {
-        preguntando = true; try { player.pauseVideo(); } catch (e) { }
+        preguntando = true; try { if (player) player.pauseVideo(); } catch (e) { }
         if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
         var pz = vd.pausas[k];
         qbox.innerHTML = '<div class="vp-qin"><div class="eyebrow">Pausa ' + (k + 1) + ' de ' + vd.pausas.length + ' · responde para continuar</div><div class="stem">' + esc(pz.q) + '</div>' +
@@ -386,13 +399,15 @@
           if (j === pz.c) {
             b.classList.add('right'); hechas[k] = true; resp[k] = j; marcar();
             ex.className = 'vp-exp small ok'; ex.innerHTML = '<b>¡Correcto!</b> ' + esc(pz.e || '') + '<div class="mt"><button class="btn primary sm vp-go">Continuar el video ▶</button></div>';
-            $('.vp-go', qbox).onclick = function () { qbox.classList.add('hidden'); box.classList.remove('preg'); preguntando = false; player.playVideo(); };
+            $('.vp-go', qbox).onclick = function () { qbox.classList.add('hidden'); box.classList.remove('preg'); preguntando = false; if (sinVideo) return siguienteSinVideo(); player.playVideo(); };
+            if (sinVideo) $('.vp-go', qbox).textContent = 'Siguiente ▶';
             if (window.NUFx) NUFx.confeti(30);
           } else {
             b.classList.add('wrong');
             var desde = k > 0 ? tPausa(k - 1) : ini;
             ex.className = 'vp-exp small bad'; ex.innerHTML = '<b>No es correcto.</b> Pista: ' + esc(pz.e || 'vuelve a ver el tramo con atención.') + '<div class="mt"><button class="btn primary sm vp-back">Volver a ver desde ' + mmss(desde - ini) + ' ↺</button></div>';
-            $('.vp-back', qbox).onclick = function () { qbox.classList.add('hidden'); box.classList.remove('preg'); preguntando = false; max = desde; player.seekTo(desde, true); player.playVideo(); };
+            $('.vp-back', qbox).onclick = function () { qbox.classList.add('hidden'); box.classList.remove('preg'); preguntando = false; if (sinVideo) return preguntar(k); max = desde; player.seekTo(desde, true); player.playVideo(); };
+            if (sinVideo) $('.vp-back', qbox).textContent = 'Intentar de nuevo ↺';
           }
         }; });
       }
@@ -437,7 +452,7 @@
           player = new YT.Player(holder, { host: 'https://www.youtube-nocookie.com', videoId: vd.id, playerVars: pv, events: {
             onReady: function () { msg.textContent = hecho ? 'Ya lo completaste. Puedes volver a verlo cuando quieras.' : 'Debes verlo completo: no se puede adelantar y se detiene para preguntarte.'; try { player.playVideo(); } catch (e) { } },
             onStateChange: function (ev) { if (ev.data === 0 && !hecho) { if (!preguntando) for (var k = 0; k < vd.pausas.length; k++) { if (!hechas[k]) { preguntar(k); return; } } terminar(); } },
-            onError: function () { msg.textContent = 'YouTube no pudo reproducir este video. Avísale a tu entrenador.'; }
+            onError: function (ev) { if (ev && (ev.data === 100 || ev.data === 101 || ev.data === 150 || ev.data === 2)) modoSinVideo(); else msg.textContent = 'YouTube no pudo reproducir este video. Recarga la página o avísale a tu entrenador.'; }
           } });
           timer = setInterval(tick, 400);
         }).catch(function () {
