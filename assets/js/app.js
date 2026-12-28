@@ -47,7 +47,12 @@
 
   function topbar(extra) {
     return (API.DEMO ? '<div class="demo-banner"><b>Modo demostración.</b> Los datos se guardan solo en este navegador y los exámenes usan preguntas de muestra. <button class="btn sm ghost" data-act="demo-reset">Reiniciar demo</button></div>' : '') +
-      '<header class="topbar"><div class="wrap"><a class="brand" href="' + esc(base()) + '"><img src="assets/img/logo.png" alt="Nuvika"><span class="uni">University</span></a><div class="sp"></div>' + (extra || '') + '</div></header>';
+      '<header class="topbar"><div class="wrap"><a class="brand" href="' + esc(base()) + '"><img class="logo-claro" src="assets/img/logo.png" alt="Nuvika"><img class="logo-oscuro" src="assets/img/logo-oscuro.png" alt="Nuvika"><span class="uni">University</span></a><div class="sp"></div>' + (extra || '') + botonTema() + '</div></header>';
+  }
+  function temaActual() { return document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'oscuro' : 'claro'; }
+  function botonTema() {
+    var osc = temaActual() === 'oscuro';
+    return '<button class="tema-tg" data-act="tema" aria-label="' + (osc ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro') + '" title="' + (osc ? 'Modo claro' : 'Modo oscuro') + '">' + (osc ? '☀️' : '🌙') + '</button>';
   }
   function footer() {
     return '<footer class="foot no-print"><div class="wrap row-sb"><span>Nuvika University · De jugadores a creadores</span><span class="foot-r"><span class="foot-redes">' + redesFooter() + '</span><span>Soporte: <a href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Telegram</a></span></span></div></footer>';
@@ -60,6 +65,12 @@
     if (act === 'go') go(b.getAttribute('data-h'));
     if (act === 'copy') copiar(b.getAttribute('data-v'));
     if (act === 'print') imprimirCert();
+    if (act === 'tema') {
+      var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+      document.documentElement.setAttribute('data-tema', nuevo);
+      try { localStorage.setItem('nu2_tema', nuevo); } catch (e) { }
+      $$('.tema-tg').forEach(function (x) { x.outerHTML = botonTema(); });
+    }
   });
 
   // ============================================================ PORTADA
