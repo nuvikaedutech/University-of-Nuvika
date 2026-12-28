@@ -52,7 +52,7 @@ var NUCore = (function () {
       promesa: 'Certifica que la persona sabe enseñar a niños de 8 a 15 años, domina su curso y protege a cada estudiante.',
       etapas: [
         { id: 'formacion', tipo: 'modulos',   nombre: 'Formación esencial',         peso: 10, minimo: 80,
-          desc: 'Seis módulos cortos: ADN pedagógico, clase en 4 fases, manejo de grupo, bienestar y protección, herramientas y tu curso.' },
+          desc: 'Siete módulos cortos: ADN pedagógico, clase en 4 fases, manejo de grupo, bienestar y protección, herramientas, docencia en línea y tu curso.' },
         { id: 'criterio',  tipo: 'examen',    nombre: 'Juicio situacional',         peso: 10, minimo: 75, preguntas: 15, minutos: 25, banco: 'sjt_tutor',
           desc: 'Situaciones reales de clase. Eliges la mejor decisión. Las preguntas marcadas como línea roja (protección infantil) no admiten error.' },
         { id: 'tecnico',   tipo: 'examen',    nombre: 'Examen técnico del curso',   peso: 15, minimo: 80, preguntas: 20, minutos: 30, banco: 'curso',
@@ -139,7 +139,7 @@ var NUCore = (function () {
         { id: 'presencia',   nombre: 'Presencia y comunicación', max: 25, ayuda: 'Cámara activa, luz, dicción clara, entusiasmo y lenguaje adaptado a niños.' },
         { id: 'tecnico',     nombre: 'Dominio técnico y herramientas', max: 25, ayuda: 'Fluidez al compartir pantalla, dominio de la plataforma del alumno, audio limpio.' },
         { id: 'estructura',  nombre: 'Estructura de la clase', max: 25, ayuda: 'Apertura con objetivo, paso fluido a la práctica, 15 a 20 min, cierre con resumen y reto.' },
-        { id: 'pedagogia',   nombre: 'Interacción y pedagogía', max: 25, ayuda: 'Pausas y preguntas simuladas, refuerzo positivo, preguntas guía, paciencia.' }
+        { id: 'pedagogia',   nombre: 'Interacción y pedagogía', max: 25, ayuda: 'Pausas y preguntas simuladas, refuerzo positivo, preguntas guía, paciencia. También cuentan tus tres respuestas abiertas.' }
       ]
     },
     pretest: {
@@ -161,7 +161,7 @@ var NUCore = (function () {
         { id: 'empatia',   nombre: 'Valida la preocupación sin corregir al padre', max: 25, ayuda: '' },
         { id: 'verdad',    nombre: 'Veracidad: no inventa precios, políticas ni promesas', max: 30, ayuda: 'Si inventa algo que no está escrito, este criterio es 0.' },
         { id: 'claridad',  nombre: 'Claridad y brevedad para WhatsApp', max: 20, ayuda: '' },
-        { id: 'paso',      nombre: 'Termina con un siguiente paso concreto', max: 25, ayuda: '' }
+        { id: 'paso',      nombre: 'Termina con un siguiente paso concreto', max: 25, ayuda: 'Tus dos respuestas abiertas también cuentan aquí y en veracidad.' }
       ]
     },
     roleplay: {

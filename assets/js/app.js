@@ -10,6 +10,14 @@
   var CFG = window.NU_CONFIG || {};
   var qs = new URLSearchParams(location.search);
   var app = document.getElementById('app');
+  // Aviso de pausa (config PAUSA): vive fuera de #app para verse en todas las pantallas.
+  (function () {
+    var pz = window.NU_CONFIG && window.NU_CONFIG.PAUSA;
+    if (!pz || !pz.hasta || Date.now() >= Date.parse(pz.hasta)) return;
+    var d = document.createElement('div'); d.className = 'pausa-banner no-print'; d.setAttribute('role', 'status');
+    d.innerHTML = '<span class="pz-ic" aria-hidden="true">🎄</span><span><b>' + String(pz.titulo || 'Pausa').replace(/[<>&]/g, '') + '.</b> ' + String(pz.mensaje || '').replace(/[<>&]/g, '') + '</span>';
+    app.parentNode.insertBefore(d, app);
+  })();
   var S = { token: '', vista: null, staff: null, examen: null, timer: null };
 
   // ------------------------------------------------------------ utilidades
@@ -39,7 +47,12 @@
 
   function topbar(extra) {
     return (API.DEMO ? '<div class="demo-banner"><b>Modo demostración.</b> Los datos se guardan solo en este navegador y los exámenes usan preguntas de muestra. <button class="btn sm ghost" data-act="demo-reset">Reiniciar demo</button></div>' : '') +
-      '<header class="topbar"><div class="wrap"><a class="brand" href="' + esc(base()) + '"><img src="assets/img/logo.png" alt="Nuvika"><span class="uni">University</span></a><div class="sp"></div>' + (extra || '') + '</div></header>';
+      '<header class="topbar"><div class="wrap"><a class="brand" href="' + esc(base()) + '"><img class="logo-claro" src="assets/img/logo.png" alt="Nuvika"><img class="logo-oscuro" src="assets/img/logo-oscuro.png" alt="Nuvika"><span class="uni">University</span></a><div class="sp"></div>' + (extra || '') + botonTema() + '</div></header>';
+  }
+  function temaActual() { return document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'oscuro' : 'claro'; }
+  function botonTema() {
+    var osc = temaActual() === 'oscuro';
+    return '<button class="tema-tg" data-act="tema" aria-label="' + (osc ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro') + '" title="' + (osc ? 'Modo claro' : 'Modo oscuro') + '">' + (osc ? '☀️' : '🌙') + '</button>';
   }
   function footer() {
     return '<footer class="foot no-print"><div class="wrap row-sb"><span>Nuvika University · De jugadores a creadores</span><span class="foot-r"><span class="foot-redes">' + redesFooter() + '</span><span>Soporte: <a href="' + esc(CFG.SOPORTE || 'https://t.me/nuvika_support') + '" target="_blank" rel="noopener">Telegram</a></span></span></div></footer>';
@@ -52,6 +65,12 @@
     if (act === 'go') go(b.getAttribute('data-h'));
     if (act === 'copy') copiar(b.getAttribute('data-v'));
     if (act === 'print') imprimirCert();
+    if (act === 'tema') {
+      var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+      document.documentElement.setAttribute('data-tema', nuevo);
+      try { localStorage.setItem('nu2_tema', nuevo); } catch (e) { }
+      $$('.tema-tg').forEach(function (x) { x.outerHTML = botonTema(); });
+    }
   });
 
   // ============================================================ PORTADA
@@ -1113,7 +1132,7 @@
       var calificable = (e.tipo === 'entrega' && e.situacion === 'en_revision') || (e.tipo === 'vivo' && e.situacion === 'disponible');
       var ent = st.entrega ? v.entregas.filter(function (x) { return x.id === st.entrega; })[0] : null;
       var entHtml = '';
-      if (ent) entHtml = '<div class="notice mt small">' + Object.keys(ent.datos).map(function (k) { var val = ent.datos[k]; return '<div style="margin:4px 0"><b>' + esc(k) + ':</b> ' + (/^https:\/\//.test(val) ? '<a href="' + esc(val) + '" target="_blank" rel="noopener">' + esc(val) + '</a>' : esc(val)) + '</div>'; }).join('') + '<div class="muted">Enviado ' + fecha(ent.fecha, true) + '</div></div>';
+      if (ent) { var defE = K.entregas[C.rubricaDe(p, C.etapa(p.ruta, e.id))] || { campos: [] }; var etq = {}; defE.campos.forEach(function (c) { etq[c.id] = c.etiqueta; }); entHtml = '<div class="notice mt small entrega-datos">' + Object.keys(ent.datos).map(function (k) { var val = ent.datos[k]; var larga = !/^https:\/\//.test(val) && val.length > 120; return '<div style="margin:6px 0"><b>' + esc(etq[k] || k) + '</b>' + (larga ? '<div class="resp-abierta">' + esc(val) + '</div>' : ': ' + (/^https:\/\//.test(val) ? '<a href="' + esc(val) + '" target="_blank" rel="noopener">' + esc(val) + '</a>' : esc(val))) + '</div>'; }).join('') + '<div class="muted">Enviado ' + fecha(ent.fecha, true) + '</div></div>' }
       return '<div class="stage ' + e.situacion + '" style="grid-template-columns:40px 1fr auto"><div class="num">' + (e.situacion === 'aprobada' ? '✓' : i + 1) + '</div><div><h3>' + esc(e.nombre) + ' <span class="chip ' + sit[0] + '">' + sit[1] + '</span></h3><div class="meta">' + (e.puntaje != null ? '<span class="chip ok">' + e.puntaje + '</span>' : '') + (st.puntajeUltimo != null && e.situacion !== 'aprobada' ? '<span class="chip bad">Último ' + st.puntajeUltimo + '</span>' : '') + '<span class="chip grey">Intentos ' + (e.intentos || 0) + '</span>' + (st.banderas && st.banderas.length ? '<span class="flag">⚑ ' + esc(st.banderas.join(' · ')) + '</span>' : '') + (st.evaluador ? '<span class="chip grey">Evaluó ' + esc(st.evaluador) + '</span>' : '') + '</div>' + (st.comentario ? '<p class="small mt">' + esc(st.comentario) + '</p>' : '') + entHtml + '</div><div style="display:flex;flex-direction:column;gap:6px">' + (calificable ? '<button class="btn primary sm" data-cal="' + e.id + '">Calificar</button>' : '') + (e.intentos && e.situacion !== 'aprobada' ? '<button class="btn ghost sm" data-reset="' + e.id + '">Reiniciar intentos</button>' : '') + '</div></div>';
     }).join('');
     var ints = v.intentos.length ? '<table class="tbl">' + v.intentos.sort(function (a, b) { return b.inicio - a.inicio; }).map(function (i) { return '<tr><td>' + esc(i.etapa) + '</td><td>' + fecha(i.inicio, true) + '</td><td>' + (i.enviado ? '<b>' + i.puntaje + '</b> ' + (i.aprobado ? '✓' : '✗') : '<span class="chip warn">en curso</span>') + '</td><td>' + (i.duracion ? Math.round(i.duracion / 60) + ' min' : '') + '</td><td class="flag">' + esc((i.banderas || []).join(' · ')) + '</td></tr>'; }).join('') + '</table>' : '<p class="muted small">Sin exámenes todavía.</p>';

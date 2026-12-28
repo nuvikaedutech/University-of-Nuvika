@@ -609,3 +609,79 @@ ul.hist li::before { content: ''; position: absolute; left: -6px; top: 10px; wid
 .retro { border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
 .retro.crit { border-color: #fecaca; background: #fffafa; }
 .retro .why { margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; }
+/* ---------- aviso de pausa ---------- */
+.pausa-banner { display: flex; gap: 10px; align-items: center; justify-content: center; background: linear-gradient(90deg, #6d28d9, #db2777); color: #fff; font-size: 14px; line-height: 1.4; padding: 10px 16px; text-align: left; }
+.pausa-banner b { color: #fde68a; }
+.pausa-banner .pz-ic { font-size: 20px; }
+@media print { .pausa-banner { display: none !important; } }
+
+/* =====================================================================
+   2.11 · Modo oscuro (html[data-tema="oscuro"]). El certificado y el kit
+   impreso se mantienen claros a propósito.
+   ===================================================================== */
+.logo-oscuro { display: none; }
+html[data-tema="oscuro"] .brand .logo-claro { display: none; }
+html[data-tema="oscuro"] .brand .logo-oscuro { display: inline; }
+.tema-tg { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 17px; cursor: pointer; display: grid; place-items: center; flex: none; transition: transform .15s; }
+.tema-tg:hover { transform: rotate(-12deg) scale(1.06); }
+
+html[data-tema="oscuro"] {
+  color-scheme: dark;
+  --ink: #eceefe; --ink-2: #c3c6ee; --ink-3: #9a9dc8; --line: #2b2e5c; --bg: #0b0c24; --card: #15173a;
+  --ok: #34d399; --ok-bg: rgba(16,185,129,.14); --warn: #fbbf24; --warn-bg: rgba(245,158,11,.14); --bad: #f87171; --bad-bg: rgba(239,68,68,.14); --info-bg: rgba(99,102,241,.18);
+  --p2: #8b8cf8;
+  --sh: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); --sh-lg: 0 20px 60px rgba(0,0,0,.5);
+  --sub: #1b1e47; --sub-2: #20234f; --sel: rgba(99,102,241,.22);
+}
+html[data-tema="oscuro"] body { background: var(--bg); color: var(--ink); }
+html[data-tema="oscuro"] a { color: #a5b4fc; }
+html[data-tema="oscuro"] code { background: var(--sub-2); color: #e0e7ff; }
+html[data-tema="oscuro"] .topbar { background: rgba(11,12,36,.86); }
+html[data-tema="oscuro"] .chip.grey { background: var(--sub-2); color: var(--ink-3); }
+html[data-tema="oscuro"] .btn.ghost { background: var(--sub); color: var(--ink); border-color: var(--line); }
+html[data-tema="oscuro"] .vs .a,
+html[data-tema="oscuro"] .stage, html[data-tema="oscuro"] .mod, html[data-tema="oscuro"] .q, html[data-tema="oscuro"] .exam-bar,
+html[data-tema="oscuro"] .navq button, html[data-tema="oscuro"] .msg, html[data-tema="oscuro"] .seg, html[data-tema="oscuro"] table.list,
+html[data-tema="oscuro"] .drawer, html[data-tema="oscuro"] .drawer .dh, html[data-tema="oscuro"] .modal, html[data-tema="oscuro"] .guia .bubble,
+html[data-tema="oscuro"] .slot, html[data-tema="oscuro"] .khead b, html[data-tema="oscuro"] .kcard, html[data-tema="oscuro"] .tarea,
+html[data-tema="oscuro"] .kit-tab, html[data-tema="oscuro"] .red, html[data-tema="oscuro"] .paso i { background: var(--card); color: var(--ink); border-color: var(--line); }
+html[data-tema="oscuro"] .stage.actual { background: linear-gradient(var(--card), var(--card)) padding-box, var(--grad) border-box; }
+html[data-tema="oscuro"] .stage .num, html[data-tema="oscuro"] .paso, html[data-tema="oscuro"] .ins, html[data-tema="oscuro"] .in.ro { background: var(--sub-2); }
+html[data-tema="oscuro"] .opt { background: var(--sub); border-color: var(--line); color: var(--ink); }
+html[data-tema="oscuro"] .opt:hover:not(:disabled) { background: var(--sub-2); }
+html[data-tema="oscuro"] .opt .l { background: var(--card); border-color: var(--line); color: var(--ink-2); }
+html[data-tema="oscuro"] .opt.sel, html[data-tema="oscuro"] .navq button.done, html[data-tema="oscuro"] .eq.on { background: var(--sel); border-color: #6366f1; color: var(--ink); }
+html[data-tema="oscuro"] .opt.right { background: rgba(16,185,129,.16); border-color: #10b981; }
+html[data-tema="oscuro"] .opt.wrong { background: rgba(239,68,68,.16); border-color: #ef4444; }
+html[data-tema="oscuro"] .bar, html[data-tema="oscuro"] .minibar, html[data-tema="oscuro"] .funnel .f-bar, html[data-tema="oscuro"] .red-bar, html[data-tema="oscuro"] .vp-bar { background: var(--sub-2); }
+html[data-tema="oscuro"] .chat, html[data-tema="oscuro"] .kcol { background: #101233; }
+html[data-tema="oscuro"] input.in, html[data-tema="oscuro"] textarea.in, html[data-tema="oscuro"] select.in { background: var(--sub); color: var(--ink); border-color: var(--line); }
+html[data-tema="oscuro"] table.list th { background: var(--sub); }
+html[data-tema="oscuro"] table.list tr.click:hover td { background: var(--sub); }
+html[data-tema="oscuro"] .plazo.rojo, html[data-tema="oscuro"] .seg-card.rojo, html[data-tema="oscuro"] .tarea.vencida, html[data-tema="oscuro"] .sem-post.rojo, html[data-tema="oscuro"] .retro.crit { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.4); }
+html[data-tema="oscuro"] .plazo.amarillo, html[data-tema="oscuro"] .seg-card.amarillo, html[data-tema="oscuro"] .sem-post.amarillo { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.4); }
+html[data-tema="oscuro"] .inv-box, html[data-tema="oscuro"] .decide { background: linear-gradient(135deg, rgba(109,40,217,.18), rgba(6,182,212,.1)); border-color: #3b3f8a; }
+html[data-tema="oscuro"] .kact { background: rgba(16,185,129,.14); color: #6ee7b7; }
+html[data-tema="oscuro"] .kact.amarillo { background: rgba(245,158,11,.14); color: #fcd34d; } html[data-tema="oscuro"] .kact.rojo { background: rgba(239,68,68,.14); color: #fca5a5; } html[data-tema="oscuro"] .kact.gris { background: var(--sub-2); color: var(--ink-3); }
+html[data-tema="oscuro"] .paso.ok { background: rgba(16,185,129,.14); color: #6ee7b7; }
+html[data-tema="oscuro"] .chip.vid { background: rgba(239,68,68,.16); color: #fca5a5; }
+html[data-tema="oscuro"] .crew-card { background: linear-gradient(160deg, var(--card) 30%, color-mix(in srgb, var(--mc2) 18%, var(--card))); border-color: color-mix(in srgb, var(--mc) 35%, var(--line)); }
+html[data-tema="oscuro"] .guia .bubble { background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--mc2) 10%, var(--card))); }
+html[data-tema="oscuro"] .vq .exp, html[data-tema="oscuro"] .q .exp.fb.ok { background: rgba(16,185,129,.14); color: #6ee7b7; }
+html[data-tema="oscuro"] .q .exp.fb.bad { background: rgba(239,68,68,.14); color: #fca5a5; }
+html[data-tema="oscuro"] .retro .why { background: rgba(99,102,241,.16); color: #c7d2fe; }
+html[data-tema="oscuro"] .quiz-lock { background: rgba(245,158,11,.12); color: #fcd34d; border-color: rgba(245,158,11,.35); }
+html[data-tema="oscuro"] .redes { background: linear-gradient(160deg, var(--card) 55%, rgba(236,72,153,.12)); }
+html[data-tema="oscuro"] .redes.listo { background: linear-gradient(160deg, var(--card) 55%, rgba(5,150,105,.12)); }
+html[data-tema="oscuro"] .foot-red { background: var(--sub-2); color: var(--ink-2); }
+html[data-tema="oscuro"] .kit-box, html[data-tema="oscuro"] .kit-frame { background: #fff; } /* el kit es un documento claro */
+html[data-tema="oscuro"] .vp-mark { background: var(--card); }
+html[data-tema="oscuro"] .eq.on .mav { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--mc), 0 8px 18px rgba(0,0,0,.4); }
+html[data-tema="oscuro"] .mascots { background: linear-gradient(135deg, var(--card) 0%, #1e1650 60%, #0f2a3a 100%); }
+html[data-tema="oscuro"] .foot-red:hover { background: #6366f1; color: #fff; }
+html[data-tema="oscuro"] .notice { background: var(--info-bg); color: var(--ink); }
+html[data-tema="oscuro"] .notice.warn { background: var(--warn-bg); } html[data-tema="oscuro"] .notice.bad { background: var(--bad-bg); }
+@media print { html[data-tema="oscuro"] body { background: #fff; color: #111248; } }
+html[data-tema="oscuro"] .seg button.on, html[data-tema="oscuro"] .kit-tab.on { background: #6366f1; color: #fff; border-color: #6366f1; }
+html[data-tema="oscuro"] .btn.dark, html[data-tema="oscuro"] .toast { background: #2a2d6b; color: #fff; }
+.resp-abierta { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 4px; line-height: 1.5; }
