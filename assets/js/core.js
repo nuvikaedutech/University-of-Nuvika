@@ -139,7 +139,7 @@ var NUCore = (function () {
         { id: 'presencia',   nombre: 'Presencia y comunicación', max: 25, ayuda: 'Cámara activa, luz, dicción clara, entusiasmo y lenguaje adaptado a niños.' },
         { id: 'tecnico',     nombre: 'Dominio técnico y herramientas', max: 25, ayuda: 'Fluidez al compartir pantalla, dominio de la plataforma del alumno, audio limpio.' },
         { id: 'estructura',  nombre: 'Estructura de la clase', max: 25, ayuda: 'Apertura con objetivo, paso fluido a la práctica, 15 a 20 min, cierre con resumen y reto.' },
-        { id: 'pedagogia',   nombre: 'Interacción y pedagogía', max: 25, ayuda: 'Pausas y preguntas simuladas, refuerzo positivo, preguntas guía, paciencia.' }
+        { id: 'pedagogia',   nombre: 'Interacción y pedagogía', max: 25, ayuda: 'Pausas y preguntas simuladas, refuerzo positivo, preguntas guía, paciencia. También cuentan tus tres respuestas abiertas.' }
       ]
     },
     pretest: {
@@ -161,7 +161,7 @@ var NUCore = (function () {
         { id: 'empatia',   nombre: 'Valida la preocupación sin corregir al padre', max: 25, ayuda: '' },
         { id: 'verdad',    nombre: 'Veracidad: no inventa precios, políticas ni promesas', max: 30, ayuda: 'Si inventa algo que no está escrito, este criterio es 0.' },
         { id: 'claridad',  nombre: 'Claridad y brevedad para WhatsApp', max: 20, ayuda: '' },
-        { id: 'paso',      nombre: 'Termina con un siguiente paso concreto', max: 25, ayuda: '' }
+        { id: 'paso',      nombre: 'Termina con un siguiente paso concreto', max: 25, ayuda: 'Tus dos respuestas abiertas también cuentan aquí y en veracidad.' }
       ]
     },
     roleplay: {

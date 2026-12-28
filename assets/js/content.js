@@ -24,9 +24,11 @@ var NUContent = (function () {
         { t: 'Nuestra idea en una frase', html: '<p><b>De jugadores a creadores.</b> Aprende, Crea, Juega, Programa. Usamos mundos que a los chicos ya les gustan (Roblox, Minecraft, Unity, un juego en Python) como punto de partida para aprender programación, lógica, diseño y resolución de problemas, <b>siempre con un tutor en vivo</b>.</p><p>No vendemos ni dictamos tiempo de pantalla: el niño diseña, construye, programa y presenta algo propio.</p>' },
         { t: 'El estándar de excelencia', html: '<div class="cols"><div class="col bad"><h4>Lo que NO buscamos</h4><ul><li>Monólogos teóricos con el alumno de espectador.</li><li>Leer diapositivas sin llevarlas al código.</li><li>Resolver el ejercicio por el niño.</li><li>Poca energía, lenguaje rígido o desinterés.</li></ul></div><div class="col good"><h4>Lo que SÍ es Nuvika</h4><ul><li>Mentores dinámicos que involucran al alumno desde el minuto uno.</li><li>Analogías simples y lenguaje para su edad.</li><li>El estudiante programa, crea y experimenta.</li><li>Refuerzo constructivo, paciencia y pensamiento crítico.</li></ul></div></div>' },
         { t: 'Preguntar en vez de hacer', html: '<p>La regla de oro: <b>el niño tiene el mouse</b>. Si está atascado, el tutor guía con preguntas:</p><ul><li>«¿Qué herramienta usarías para inclinar ese techo?»</li><li>«¿Qué crees que pasa si cambias este número?» (y luego lo comprueban con Play)</li><li>«Dime qué bloque o línea ves ahora.»</li></ul><p>Pedir que <b>predigan</b> antes de probar convierte cada error en aprendizaje.</p>' },
-        { t: 'Lo que el tutor celebra', html: '<p>Evalúa el <b>progreso y las decisiones creativas</b>, no que todos construyan lo mismo. Destaca algo concreto: «Me encantó cómo giraste el techo de la cabaña». Un elogio específico vale más que diez «¡muy bien!».</p>' }
+        { t: 'Lo que el tutor celebra', html: '<p>Evalúa el <b>progreso y las decisiones creativas</b>, no que todos construyan lo mismo. Destaca algo concreto: «Me encantó cómo giraste el techo de la cabaña». Un elogio específico vale más que diez «¡muy bien!».</p>' },
+        { t: 'Cómo funciona tu ruta en Nuvika University', html: '<ul><li><b>Etapas en orden:</b> tu ruta tiene siete etapas y cada una se aprueba por separado. Al aprobar una se desbloquea la siguiente.</li><li><b>Formación:</b> en cada módulo ves primero los videos obligatorios (se pausan con preguntas) y luego el mini quiz. Necesitas 80 o más y puedes repetirlo.</li><li><b>Exámenes:</b> las preguntas salen al azar y con tiempo. Tienes <b>3 intentos</b> por etapa y, si no apruebas, esperas <b>24 horas</b> para el siguiente. En cada intento nuevo te salen primero preguntas que no has visto.</li><li><b>Línea roja:</b> en las preguntas de protección infantil, datos de menores y veracidad, un solo error reprueba la etapa aunque el puntaje sea alto.</li><li><b>Integridad:</b> salir de la pestaña más de 3 veces, enviar fuera de tiempo o responder demasiado rápido queda registrado. Enviar fuera de tiempo no aprueba.</li><li><b>Si usas los 3 intentos:</b> la etapa queda cerrada y debes escribirle a tu entrenador.</li><li><b>Plazo y acompañamiento:</b> tienes 14 días para completar la ruta (el semáforo te avisa) y tu entrenador te contacta al menos cada 3 días.</li><li><b>Índice Nuvika y certificado:</b> el índice es el promedio ponderado de tus etapas. Con 90 o más el certificado sale <b>con distinción</b>. Cualquiera puede comprobarlo con su código en «Verificar certificado».</li><li><b>Cuenta de Minecraft Education:</b> la del examen se pide a tu entrenador por Slack. No uses una cuenta personal ni la de otra persona.</li><li><b>Tu avance se guarda solo.</b> Si tienes un problema técnico, escribe al soporte por Telegram (enlace al pie de la página).</li></ul>' }
       ],
       quiz: [
+        { q: 'Fallaste el juicio situacional en tu primer intento. ¿Qué pasa ahora?', o: ['Pierdes la ruta completa', 'Esperas 24 horas y puedes volver a intentarlo, con preguntas nuevas primero (hasta 3 intentos)', 'Puedes repetirlo de inmediato las veces que quieras', 'Te sale exactamente el mismo examen'], c: 1, e: 'Hay 3 intentos por etapa, con 24 horas de espera, y el sistema prioriza preguntas que aún no viste.' },
         { q: 'Un estudiante lleva 3 minutos atascado. ¿Qué hace un tutor Nuvika?', o: ['Toma el control remoto y lo resuelve para no perder tiempo', 'Le hace una pregunta guía y le pide que prediga qué pasará al probar', 'Le dice que lo vea en la grabación', 'Pasa al siguiente tema'], c: 1, e: 'Guiamos con preguntas; el niño mantiene el control.' },
         { q: '¿Cuál de estas frases describe mejor lo que hacemos?', o: ['Clases para jugar Roblox con amigos', 'Usamos los juegos que les gustan para que aprendan a crear y programar con un tutor en vivo', 'Cursos grabados de programación', 'Terapia a través de videojuegos'], c: 1, e: 'De jugadores a creadores, siempre con tutor en vivo.' },
         { q: '¿Qué tipo de elogio recomienda Nuvika?', o: ['«¡Muy bien!» a todos por igual', 'Uno concreto sobre una decisión del estudiante', 'Ninguno, para no distraer', 'Solo al que termina primero'], c: 1, e: 'El refuerzo específico construye confianza.' },
@@ -203,9 +205,11 @@ var NUContent = (function () {
       secciones: [
         { t: 'Trabajas de forma independiente', html: '<p>Formas parte del equipo de asesores comerciales externos. Organizas tu tiempo y tu forma de buscar clientes. Ganas una <b>comisión sobre lo efectivamente cobrado</b>, según el acuerdo de colaboración que firmes. Si algo de esta formación no coincide con el acuerdo, manda el acuerdo.</p>' },
         { t: 'Lo que Nuvika pone', html: '<ul><li>Los cursos, los tutores y las clases en vivo.</li><li>Materiales, precios oficiales y respuestas a dudas.</li><li>Contactos de redes y colegios que te presentamos.</li><li>Inscripción, cobro y atención académica.</li></ul>' },
-        { t: 'Lo que te pedimos', html: '<ul class="check"><li><b>Registrar cada contacto</b>: quién lo trajo y quién cerró. Sin registro no hay forma de asignar la comisión.</li><li><b>No inventar</b> precios, descuentos, horarios ni políticas: «Lo confirmo con el equipo y te escribo hoy».</li><li><b>Cuidar los datos</b> de los niños y sus familias: solo para la venta, nunca con terceros.</li><li><b>Avisar a coordinación el mismo día</b> si una familia cuenta una situación de riesgo.</li><li>Si usas tu WhatsApp, preséntate siempre como asesor/a de Nuvika y usa los mensajes oficiales.</li></ul>' }
+        { t: 'Lo que te pedimos', html: '<ul class="check"><li><b>Registrar cada contacto</b>: quién lo trajo y quién cerró. Sin registro no hay forma de asignar la comisión.</li><li><b>No inventar</b> precios, descuentos, horarios ni políticas: «Lo confirmo con el equipo y te escribo hoy».</li><li><b>Cuidar los datos</b> de los niños y sus familias: solo para la venta, nunca con terceros.</li><li><b>Avisar a coordinación el mismo día</b> si una familia cuenta una situación de riesgo.</li><li>Si usas tu WhatsApp, preséntate siempre como asesor/a de Nuvika y usa los mensajes oficiales.</li></ul>' },
+        { t: 'Cómo funciona tu ruta en Nuvika University', html: '<ul><li><b>Etapas en orden:</b> tu ruta tiene seis etapas y cada una se aprueba por separado. Al aprobar una se desbloquea la siguiente.</li><li><b>Formación:</b> en cada módulo ves primero los videos obligatorios (se pausan con preguntas) y luego el mini quiz. Necesitas 80 o más y puedes repetirlo.</li><li><b>Exámenes:</b> las preguntas salen al azar y con tiempo. Tienes <b>3 intentos</b> por etapa y, si no apruebas, esperas <b>24 horas</b> para el siguiente. En cada intento nuevo te salen primero preguntas que no has visto.</li><li><b>Línea roja:</b> en las preguntas de protección infantil, datos de menores y veracidad, un solo error reprueba la etapa aunque el puntaje sea alto.</li><li><b>Integridad:</b> salir de la pestaña más de 3 veces, enviar fuera de tiempo o responder demasiado rápido queda registrado. Enviar fuera de tiempo no aprueba.</li><li><b>Si usas los 3 intentos:</b> la etapa queda cerrada y debes escribirle a tu entrenador.</li><li><b>Plazo y acompañamiento:</b> tienes 10 días para completar la ruta (el semáforo te avisa) y tu entrenador te contacta al menos cada 3 días.</li><li><b>Índice Nuvika y certificado:</b> el índice es el promedio ponderado de tus etapas. Con 90 o más el certificado sale <b>con distinción</b>. Cualquiera puede comprobarlo con su código en «Verificar certificado».</li><li><b>Kit de ventas:</b> los precios y las comisiones están solo en tu panel. Nunca envíes a una familia un dato que no esté escrito en el kit.</li><li><b>Tu avance se guarda solo.</b> Si tienes un problema técnico, escribe al soporte por Telegram (enlace al pie de la página).</li></ul>' }
       ],
       quiz: [
+        { q: 'Fallaste el juicio situacional en tu primer intento. ¿Qué pasa ahora?', o: ['Pierdes la ruta completa', 'Esperas 24 horas y puedes volver a intentarlo, con preguntas nuevas primero (hasta 3 intentos)', 'Puedes repetirlo de inmediato las veces que quieras', 'Te sale exactamente el mismo examen'], c: 1, e: 'Hay 3 intentos por etapa, con 24 horas de espera, y el sistema prioriza preguntas que aún no viste.' },
         { q: 'Cerraste una venta pero no registraste quién trajo el contacto. ¿Qué pasa?', o: ['Nada', 'No hay forma de asignar la comisión', 'Nuvika la asigna al azar', 'Se paga doble'], c: 1, e: 'Sin registro de quién trajo y quién cerró el contacto no se puede asignar la comisión.' },
         { q: 'Una familia pregunta por un descuento que no está escrito. ¿Respuesta?', o: ['Ofreces 10 % para cerrar', '«Lo confirmo con el equipo y te escribo hoy»', '«No hay descuentos nunca»', 'Ignoras la pregunta'], c: 1, e: 'Nunca prometas lo que no está escrito: confirma con el equipo y responde el mismo día.' },
         { q: '¿Sobre qué se calcula la comisión?', o: ['Sobre lo cotizado', 'Sobre lo efectivamente cobrado', 'Sobre los contactos', 'Sobre los mensajes enviados'], c: 1, e: 'La comisión sale de lo que la familia efectivamente pagó.' },
@@ -494,7 +498,8 @@ var NUContent = (function () {
         { id: 'experiencia', tipo: 'url', etiqueta: 'Enlace de la experiencia publicada en Roblox' },
         { id: 'proyecto', tipo: 'url', etiqueta: 'Enlace al .rbxl del proyecto integrador (Drive)' },
         { id: 'video', tipo: 'url', etiqueta: 'Enlace del video explicativo' },
-        { id: 'opcion', tipo: 'text', etiqueta: 'Opción elegida (A, B, C o D) y modelos del Toolbox usados' }
+        { id: 'opcion', tipo: 'text', etiqueta: 'Opción elegida (A, B, C o D) y modelos del Toolbox usados' },
+        { id: 'abierta', tipo: 'textarea', etiqueta: 'Pregunta abierta · ¿Qué parte de este proyecto le costaría más a un estudiante y cómo lo acompañarías sin darle la solución? (mínimo 3 líneas)' }
       ]
     },
     practica_minecraft: {
@@ -507,7 +512,8 @@ var NUContent = (function () {
       campos: [
         { id: 'torre', tipo: 'url', etiqueta: 'Enlace al video o captura de la torre con el Agent' },
         { id: 'video', tipo: 'url', etiqueta: 'Enlace del video de sustentación de la casa Nuvika' },
-        { id: 'notas', tipo: 'text', etiqueta: '¿Qué dificultad tuviste y cómo la resolviste? (una línea)' }
+        { id: 'notas', tipo: 'text', etiqueta: '¿Qué dificultad tuviste y cómo la resolviste? (una línea)' },
+        { id: 'abierta', tipo: 'textarea', etiqueta: 'Pregunta abierta · ¿Qué parte de este proyecto le costaría más a un estudiante y cómo lo acompañarías sin darle la solución? (mínimo 3 líneas)' }
       ]
     },
     practica_unity: {
@@ -518,7 +524,8 @@ var NUContent = (function () {
         '<p class="small muted">Aprobación: 80 o más.</p>',
       campos: [
         { id: 'proyecto', tipo: 'url', etiqueta: 'Enlace al proyecto o al build (Drive)' },
-        { id: 'video', tipo: 'url', etiqueta: 'Enlace del video explicativo' }
+        { id: 'video', tipo: 'url', etiqueta: 'Enlace del video explicativo' },
+        { id: 'abierta', tipo: 'textarea', etiqueta: 'Pregunta abierta · ¿Qué parte de este proyecto le costaría más a un estudiante y cómo lo acompañarías sin darle la solución? (mínimo 3 líneas)' }
       ]
     },
     practica_python: {
@@ -530,30 +537,40 @@ var NUContent = (function () {
       campos: [
         { id: 'proyecto', tipo: 'url', etiqueta: 'Enlace al archivo del juego guardado (Drive)' },
         { id: 'video', tipo: 'url', etiqueta: 'Enlace del video explicativo' },
-        { id: 'fallas', tipo: 'text', etiqueta: '¿Qué fallas reparaste? (resumen en una línea)' }
+        { id: 'fallas', tipo: 'text', etiqueta: '¿Qué fallas reparaste? (resumen en una línea)' },
+        { id: 'abierta', tipo: 'textarea', etiqueta: 'Pregunta abierta · ¿Qué parte de este proyecto le costaría más a un estudiante y cómo lo acompañarías sin darle la solución? (mínimo 3 líneas)' }
       ]
     },
     video: {
       titulo: 'Tu video demo',
       consigna: '<p>Graba una sesión simulada de <b>15 a 20 minutos</b> de un bloque real de tu curso, con <b>cámara y pantalla compartida</b> en la herramienta del alumno, hablándole a un alumno imaginario de 8 a 12 años.</p><ol><li><b>Apertura (2–3 min):</b> saludo enérgico, pregunta de conexión, reto del día.</li><li><b>Teoría y práctica (10–12 min):</b> concepto simple, pantalla compartida, pausas y preguntas al alumno.</li><li><b>Cierre (2–3 min):</b> recapitulación, felicitación y reto para casa.</li></ol><p>Sube el video a Drive, Loom o YouTube (oculto) con acceso «cualquier persona con el enlace». Si tienes un tropiezo, no detengas la grabación: evaluamos cómo lo resuelves.</p>',
-      campos: [{ id: 'link', tipo: 'url', etiqueta: 'Enlace del video' }, { id: 'bloque', tipo: 'text', etiqueta: '¿Qué clase y bloque elegiste?' }]
+      campos: [
+        { id: 'link', tipo: 'url', etiqueta: 'Enlace del video' },
+        { id: 'bloque', tipo: 'text', etiqueta: '¿Qué clase y bloque elegiste?' },
+        { id: 'mejora', tipo: 'textarea', etiqueta: 'Pregunta abierta · Mira tu video completo. ¿Qué harías distinto en tu próxima clase y por qué?' },
+        { id: 'otra', tipo: 'textarea', etiqueta: 'Pregunta abierta · Un estudiante de 8 años no entendió tu explicación principal. Escribe cómo se la explicarías de otra forma (con una analogía o un ejemplo de su día a día).' },
+        { id: 'frustra', tipo: 'textarea', etiqueta: 'Pregunta abierta · Un estudiante dice «esto es aburrido, no me sale nada». Escribe exactamente lo que le dirías y lo que harías en los siguientes 3 minutos.' }
+      ]
     },
     mensajes: {
       titulo: 'Tres mensajes reales',
-      consigna: '<p>Responde como lo harías por WhatsApp. Sé breve, cálido y veraz, y termina con un siguiente paso.</p>',
+      consigna: '<p>Responde como lo harías por WhatsApp. Sé breve, cálido y veraz, y termina con un siguiente paso.</p><p class="small muted">Las preguntas abiertas no tienen una única respuesta correcta: tu evaluador lee tu criterio, tu veracidad y cómo cuidas a la familia.</p>',
       campos: [
         { id: 'm1', tipo: 'textarea', etiqueta: 'Mensaje 1 · «Hola, ¿el curso de Roblox es seguro? Mi hija tiene 9 años y no quiero que hable con extraños.»' },
         { id: 'm2', tipo: 'textarea', etiqueta: 'Mensaje 2 · «¿Cuánto cuesta el de Python? ¿Y si no le gusta me devuelven la plata?»' },
-        { id: 'm3', tipo: 'textarea', etiqueta: 'Mensaje 3 · Escribe el seguimiento de 48 horas a una mamá que recibió la ficha de Python y no respondió.' }
+        { id: 'm3', tipo: 'textarea', etiqueta: 'Mensaje 3 · Escribe el seguimiento de 48 horas a una mamá que recibió la ficha de Python y no respondió.' },
+        { id: 'm4', tipo: 'textarea', etiqueta: 'Mensaje 4 · «Mi hijo tiene 13 años y ya sabe un poco de Roblox, ¿no se va a aburrir?» Responde sin prometer nada que no esté escrito.' },
+        { id: 'a1', tipo: 'textarea', etiqueta: 'Pregunta abierta · Una familia te dice «lo voy a pensar». Explica con tus palabras por qué en Nuvika no presionamos y cuál sería tu siguiente paso.' },
+        { id: 'a2', tipo: 'textarea', etiqueta: 'Pregunta abierta · ¿Qué información de un niño o de su familia nunca pedirías ni compartirías por WhatsApp, y por qué?' }
       ]
     },
     pretest: {
       titulo: 'Clase en vivo con tu entrenador',
-      consigna: '<p>Reserva tu sesión en esta misma página, en uno de los horarios que publica tu evaluador. Dictarás 15 minutos: el entrenador será tu estudiante y compartirá su pantalla. Preparación: tu plan de clase de 15 minutos, la herramienta abierta y la cámara encendida.</p>'
+      consigna: '<p>Reserva tu sesión en esta misma página, en uno de los horarios que publica tu evaluador. Dictarás 15 minutos: el entrenador será tu estudiante y compartirá su pantalla. Preparación: tu plan de clase de 15 minutos, la herramienta abierta y la cámara encendida.</p><p>Al final, el entrenador te hará <b>dos preguntas abiertas</b> sobre lo que pasó en la clase (por ejemplo, qué cambiarías o cómo ayudarías a un estudiante que se quedó atrás). Responde con ejemplos concretos.</p>'
     },
     roleplay: {
       titulo: 'Roleplay en vivo',
-      consigna: '<p>Reserva en esta misma página una llamada de 10 minutos con tu evaluador, que actuará como madre o padre con una objeción real. Te evaluarán los 6 pasos, VACI, la veracidad y el cierre con fecha.</p>'
+      consigna: '<p>Reserva en esta misma página una llamada de 10 minutos con tu evaluador, que actuará como madre o padre con una objeción real. Te evaluarán los 6 pasos, VACI, la veracidad y el cierre con fecha.</p><p>Al final, tu evaluador te hará <b>dos preguntas abiertas</b> sobre tu llamada (qué harías distinto y por qué elegiste ese curso para esa familia).</p>'
     }
   };
 
@@ -578,8 +595,8 @@ var NUContent = (function () {
   // Retroalimentación de exámenes: qué módulo repasar según el tema de la pregunta fallada.
   // Los exámenes técnicos del curso remiten al módulo del curso de cada persona.
   var REPASO = {
-    sjt_tutor: { 'Protección': 't4', 'Grupo': 't3', 'Método': 't2', 'Profesionalismo': 't5', 'Docencia en línea': 't7', 'Comunicación': 't7', 'Orden': 't7', 'Respeto': 't7' },
-    sjt_ventas: { 'Verdad': 'v5', 'Riesgo': 'v6', 'Datos': 'v6', 'Conversación': 'v3', 'Producto': 'v2', 'Colegios': 'v2', 'Registro': 'v1', 'Objeciones': 'v4', 'Equipo': 'v1', 'Profesionalismo': 'v1' },
+    sjt_tutor: { 'Protección': 't4', 'Grupo': 't3', 'Método': 't2', 'Profesionalismo': 't5', 'Docencia en línea': 't7', 'Comunicación': 't7', 'Orden': 't7', 'Respeto': 't7', 'Plataforma': 't1' },
+    sjt_ventas: { 'Verdad': 'v5', 'Riesgo': 'v6', 'Datos': 'v6', 'Conversación': 'v3', 'Producto': 'v2', 'Colegios': 'v2', 'Registro': 'v1', 'Objeciones': 'v4', 'Equipo': 'v1', 'Profesionalismo': 'v1', 'Plataforma': 'v1' },
     producto: { '*': 'v2' }
   };
 

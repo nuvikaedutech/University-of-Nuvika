@@ -684,3 +684,4 @@ html[data-tema="oscuro"] .notice.warn { background: var(--warn-bg); } html[data-
 @media print { html[data-tema="oscuro"] body { background: #fff; color: #111248; } }
 html[data-tema="oscuro"] .seg button.on, html[data-tema="oscuro"] .kit-tab.on { background: #6366f1; color: #fff; border-color: #6366f1; }
 html[data-tema="oscuro"] .btn.dark, html[data-tema="oscuro"] .toast { background: #2a2d6b; color: #fff; }
+.resp-abierta { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 4px; line-height: 1.5; }
